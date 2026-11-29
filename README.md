@@ -25,6 +25,7 @@ We explicitly report what *didn't* beat simpler baselines as well as what did (s
 - **When does the regular dodecahedron *itself* beat a random 3-regular graph?**
   - On **unstructured text embeddings** ($\mathbb{R}^{384}$, no 3D rotational symmetry), `--poly rand3reg` ties `--poly dodec` across all 6 metrics—proving the gain there comes from 3-regular bilinear edge binding + sparse k-WTA plasticity, not Platonic symmetry.
   - On **3D spherical $SO(3)$ data ($S^2$)** (3D molecular shells, 360° LiDAR, spherical weather/attitude), the **true regular dodecahedron crushes `rand3reg`** because every hop shell is an exact constant geodesic angle ($\pm 0.00^\circ$: `41.81°`, `70.53°`, `109.47°`, `138.19°`, `180.00°`): **94.2% vs. 60.0%** on 3D twin-peak isomers (+34.2 pts), **69.0% vs. 43.0%** on unseen-rotation 3D memory recall (+26.0 pts; 93.0% R@5 via 8-byte `basin_fp`), and **90.0% vs. 48.8%** on 3D angular velocity / geodesic transport (+41.2 pts)!
+- **BasinFormer-1M vs. Standard Transformer-1M & Linear EMA (`§4.10`):** With real 384D `all-MiniLM-L6-v2` embeddings, a simple 4-scale Linear EMA (`MiniLM-LinearEMA-1M`, `3,072 B`) hits `100%` on unseen paraphrases and short context, beating a lossy random-projection `5D-Memory` bottleneck (`86.7%` Full / `75.0%` 8-Byte) on plain text QA—while **`BasinFormer-1M 8-Byte` still beats a pure 1M raw-text Transformer** (`75.0%` vs `26.7%` unseen paraphrases; `83.3%` vs `75.0%` multi-turn context from **8 bytes**), and **`5D-Memory W_pc` crushes Linear EMA on zero-storage 18-fact episodic familiarity (`0.9861` vs `0.7407` AUROC)**.
 - Random-noise generative dream-replay suffered mode collapse during 1-pass streaming, whereas **1-Pass Local Storkey** (zero buffer) and **8 KB Sparse-Bitset Hippocampal Replay (`hippo_replay`)** solved catastrophic forgetting.
 
 ---
@@ -62,10 +63,11 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
-- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, and all 9 empirical benchmark tables (including §4.9 3D $SO(3)$ spherical simulation).
+- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, and all 10 empirical benchmark tables (including §4.9 3D $SO(3)$ spherical simulation and §4.10 `BasinFormer-1M` vs. `Standard-Transformer-1M`).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
-- **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine.
+- **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine (including native `--mode spherical3d`).
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
-- **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible benchmark suites.
+- **[`basin_former_1m.py`](./basin_former_1m.py)** & **[`benchmark_basin_vs_transformer_1m.py`](./benchmark_basin_vs_transformer_1m.py)** — ~1M-parameter Basin-conditioned Causal Transformer prototype and 5-way `all-MiniLM-L6-v2` comparison against `Standard-Transformer-1M` and `MiniLM-LinearEMA-1M` *(requires `torch`, `numpy`, `sentence-transformers`)*.
+- **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible zero-dependency benchmark suites.
