@@ -2,7 +2,7 @@
 
 **Project:** HyperCortex / 5D Geometric Dodecahedron Memory Engine  
 **Date:** November 29, 2026  
-**Status:** Complete through `v3.2`, `BasinFormer-1M` (§4.10), and **Independent Peer-Review Steelman Controls (§4.11)** — including transparent negative results and falsifications.
+**Status:** Complete through `v3.2`, `BasinFormer-1M` (§4.10), **Independent Peer-Review Steelman Controls (§4.11)**, and **Preregistered 20-Set 3D Layout Settlement (§4.12)** — including full negative results and falsifications.
 
 ---
 
@@ -17,15 +17,15 @@ This report documents the complete empirical investigation, architectural rebuil
    Organizing the `4×4×4×4×4 = 1,024`-node 5D lattice into **4 coupled timescale sheets** jumped ambiguous contextual disambiguation from **0.0% (v1)** and **20.0% (Stateless Cosine RAG)** to **100.0% Recall@1**, and order-sensitive trajectory discrimination (`A→B` vs `B→A`) from **50.0% (Stateless RAG)** to **98.3%**. An honest **Linear Multi-Timescale EMA ablation** matched `v2` on linear contextual tasks — showing that fixed-weight nonlinear dynamics alone were not earning their extra compute.
 3. **Bilinear Binding + Dual Zero-Backprop Plasticity (`v3.1 → v3.2`) — Outperforming Linear Baselines, Then Stress-Tested Against Steelman Controls:**  
    Adding **spatial + temporal bilinear edge binding** and **dual 100% local sparse plasticity** (`131,072` small-world synapses, ~512 KiB/channel) plus **SIMD Padé rational `tanh` (`-O3 -march=native -ffast-math`)** achieved `0.87–1.07 ms/turn` CPU throughput and strong empirical gains over *linear* baselines (`100%` Temporal XOR vs. `44.7%`, `0.9196` super-dimensional novelty AUROC at $P=40 > D=25$, `85–96.7%` discrete attractor 0-bit snap at $P \le 40$).
-4. **Independent Peer-Review Steelman Controls (§4.10 & §4.11 — What Was Falsified vs. What Remains Open):**  
-   When stress-tested against stronger equal-RAM / equal-byte / nonlinear controls suggested by an independent blind peer review:
+4. **Independent Peer-Review Steelman Controls (§4.10–§4.12 — Complete Falsification Record):**  
+   When stress-tested against stronger equal-RAM / equal-byte / nonlinear / spherical controls suggested by an independent blind peer review:
    - **Unstructured text / associative memory engine (`Controls 1–5`, `§4.10`):**
      - **5D lattice vs. NO lattice (10 seeds):** No detectable benefit (`Novelty +0.0003 ± 0.0080`; XOR differences within noise).
      - **Streaming replay past eviction (`P=100, 200` vs. 64-slot buffer):** `hippo_replay` fails badly (`2.0%` / `0.0%`), whereas a trivial **8 KB FIFO bitset 1-NN** baseline gets `100% / 64% / 31.5%`.
      - **Equal-RAM (512 KiB) novelty at $D=384$:** A raw 512 KiB vector ring buffer + cosine 1-NN beats `W_pc` in both AUROC (`1.000 / 1.000 / 0.796` vs. `1.000 / 0.913 / 0.674` at $P=40/200/600$) and query speed (**400–770× faster**).
      - **Nonlinear XOR:** A **10-line random bilinear sketch** hits `100.0 ± 0.0%` at `0.110 ms/step` (**9.4× faster** than `v3.2`'s `86–92%` at `1.036 ms`).
      - **Real-English 500T at equal bytes & `BasinFormer-1M` (`§4.10`):** Compressed **512 B Linear Multi-EMA** gets `100.0%` vs. `v3.2`'s `93.3%`, and `MiniLM-LinearEMA-1M` beats `BasinFormer-1M` on plain text QA (`100%` vs. `86.7%` unseen paraphrases). At **8 bytes (64-bit)**, `v3.2` still led `70.0%` vs. `55.6%` on 15 queries (too small a sample to establish a win, though not falsified).
-   - **3D Spherical `$SO(3)$` Dodecahedron Layout (`Control 6`, `§4.9`, `§4.11`):** Remains a **legitimate candidate layout, not yet a demonstrated winner**. On 25-object rotated constellation recall (`150` unseen rotations), `Dodec-20` scored `74.7%` vs. `Fibonacci-20` `52.7%` and `Spherical Harmonics L=4` `68.7%` (Dodec) / `56.0%` (Fib), but **Coulomb-optimal `Thomson-20` was effectively level** (`72.7%`, nearly identical jitter `0.2865` vs. `0.2874`, and higher on the other 3 tasks). Settling `Dodec-20` vs. `Thomson-20` vs. `Icosahedron-12` requires multi-dataset paired tests with identical feature code and physical sensor noise (see §4.11).
+   - **Preregistered 20-Set 3D Spherical `$SO(3)$` Layout Settlement (`§4.12`, 150,000 unseen probes):** Under identical pure angle-binned and properly determined Spherical Harmonics ($L=0..2$ and $L=0..3$) pipelines across 20 independent object sets and realistic physical array errors (`2°` placement error, `±10%` gain mismatch, `0.08` readout noise), **`Dodec-20` won 0 / 12 preregistered cells** (3 ties on pure angle-bins, **9 decisive losses to Coulomb-optimal `Thomson-20`** — including `76.7%` vs `93.9%` on Ideal `SH L=0..2` and `60.8%` vs `70.2%` on Physical `SH L=0..2`, winning `0 / 20` object sets). `Dodec-20`'s `41.81°` minimum angle and 12 large pentagonal gaps cause stronger localized-lobe aliasing than `Thomson-20`'s uniform `46.09°` packing.
 
 ---
 
@@ -364,12 +364,59 @@ To replace the lopsided `rand3reg` control in §4.9, we tested all 20-point sphe
 
 ---
 
-## 5. Summary of Scientific Positioning (Post-Falsification)
+### 4.12 Preregistered 20-Set 3D Spherical Layout Settlement: `Dodec-20` vs. `Thomson-20` vs. `Icosa-12` vs. `Fib-20` (`benchmark_3d_dodec_vs_thomson.py`)
+
+To settle Control 6 decisively, we preregistered a 20-set paired benchmark (**20 independent 25-object sets × 100 unseen `$SO(3)$` rotations = 50,000 probes/cell**, **150,000 probes total across 3 regimes**) using strictly **identical feature code** across all layouts:
+- **`AngleBins-Pure` (25D):** All $\binom{N}{2}$ pairs binned strictly by true geodesic angle into 5 fixed bands (`[0–55, 55–90, 90–125, 125–160, 160–180]°`) + 0-hop moments (zero layout-specific faces or clusters).
+- **`SH L=0..2 Quad / Pinv` (12D):** Properly determined real Spherical Harmonics $L=0..2$ (9 coefficients; $2L=4 \le 5$, exact quadrature on 5-designs).
+- **`SH L=0..3 Pinv` (17D):** Overdetermined Spherical Harmonics $L=0..3$ (16 coefficients, evaluated on $N=20$ layouts).
+
+**Preregistered Win Criterion (set before running):** Mean paired gain $\ge +2.0$ pts, paired $|t| \ge 2.86$ ($p < 0.01$, $\text{df}=19$), AND $\ge 15/20$ object-set wins.
+
+#### Geometric Verification
+| Layout | $N$ | Min Pair Angle | Exact 5-Design Quadrature Error ($\ell=1..5$) |
+|---|---:|---:|---:|
+| **`Dodec-20`** | 20 | `41.81°` | `1.50e-16` *(exact 5-design)* |
+| **`Thomson-20`** | 20 | **`46.09°`** | `7.34e-03` |
+| **`Icosa-12`** | 12 | `63.43°` | `1.02e-16` *(exact 5-design)* |
+| **`Fib-20`** | 20 | `40.37°` | `4.66e-02` |
+
+#### Regime 1: Ideal Sensors ($\kappa \in [4.5, 8.5]$, Zero Hardware Error)
+| Identical Pipeline | `Dodec-20` | **`Thomson-20`** | `Icosa-12` | `Fib-20` | Paired `Dodec − Thom` ($t$, wins) | Verdict |
+|---|---:|---:|---:|---:|---:|---:|
+| `AngleBins-Pure` (25D) | `74.9 ± 5.2%` | **`77.3 ± 5.4%`** | `56.2 ± 5.0%` | `59.6 ± 4.4%` | `-2.37 ± 4.36` (`t=-2.42`, 4/20) | TIE/LEVEL |
+| `SH L=0..2 Quad` (12D) | `76.7 ± 4.8%` | **`93.5 ± 2.4%`** | `54.8 ± 3.8%` | `85.2 ± 4.2%` | `-16.81 ± 4.27` (`t=-17.60`, 0/20) | **THOM WIN** |
+| `SH L=0..2 Pinv` (12D) | `76.7 ± 4.8%` | **`93.9 ± 2.2%`** | `54.8 ± 3.8%` | `86.5 ± 3.6%` | `-17.21 ± 4.19` (`t=-18.36`, 0/20) | **THOM WIN** |
+| `SH L=0..3 Pinv` (17D) | `69.0 ± 3.9%` | **`82.7 ± 3.8%`** | N/A | `78.2 ± 4.0%` | `-13.76 ± 5.35` (`t=-11.50`, 0/20) | **THOM WIN** |
+
+#### Regime 2: Physical Array (`2.0°` Placement Error, `±10%` Gain Mismatch, `0.08` Readout Noise)
+| Identical Pipeline | `Dodec-20` | **`Thomson-20`** | `Icosa-12` | `Fib-20` | Paired `Dodec − Thom` ($t$, wins) | Verdict |
+|---|---:|---:|---:|---:|---:|---:|
+| `AngleBins-Pure` (25D) | `60.8 ± 4.9%` | `60.1 ± 5.4%` | `42.4 ± 4.6%` | `47.2 ± 2.7%` | `+0.71 ± 5.54` (`t=+0.57`, 12/20) | TIE/LEVEL |
+| `SH L=0..2 Quad` (12D) | `60.8 ± 4.9%` | **`70.2 ± 4.7%`** | `41.3 ± 4.1%` | `65.7 ± 4.3%` | `-9.35 ± 6.10` (`t=-6.85`, 0/20) | **THOM WIN** |
+| `SH L=0..2 Pinv` (12D) | `60.8 ± 4.9%` | **`70.2 ± 4.4%`** | `41.3 ± 4.1%` | `66.5 ± 4.4%` | `-9.37 ± 5.95` (`t=-7.04`, 0/20) | **THOM WIN** |
+| `SH L=0..3 Pinv` (17D) | `54.1 ± 5.0%` | **`64.6 ± 4.8%`** | N/A | `61.7 ± 3.6%` | `-10.45 ± 5.99` (`t=-7.80`, 2/20) | **THOM WIN** |
+
+#### Regime 3: Sharp Lobes ($\kappa \in [10, 16]$) + Same Physical Array Imperfections
+| Identical Pipeline | `Dodec-20` | **`Thomson-20`** | `Icosa-12` | `Fib-20` | Paired `Dodec − Thom` ($t$, wins) | Verdict |
+|---|---:|---:|---:|---:|---:|---:|
+| `AngleBins-Pure` (25D) | `29.1 ± 3.3%` | `28.9 ± 3.7%` | `17.0 ± 2.4%` | `23.6 ± 2.0%` | `+0.23 ± 4.19` (`t=+0.24`, 11/20) | TIE/LEVEL |
+| `SH L=0..2 Quad` (12D) | `28.3 ± 3.2%` | **`33.4 ± 4.3%`** | `15.2 ± 2.2%` | `30.5 ± 4.0%` | `-5.09 ± 3.94` (`t=-5.78`, 2/20) | **THOM WIN** |
+| `SH L=0..2 Pinv` (12D) | `28.3 ± 3.2%` | **`33.3 ± 4.3%`** | `15.2 ± 2.2%` | `30.6 ± 3.9%` | `-4.99 ± 3.90` (`t=-5.73`, 2/20) | **THOM WIN** |
+| `SH L=0..3 Pinv` (17D) | `27.6 ± 2.6%` | **`32.8 ± 4.3%`** | N/A | `29.1 ± 3.3%` | `-5.20 ± 3.97` (`t=-5.86`, 1/20) | **THOM WIN** |
+
+*Mean Ideal `SH L=0..2` rotational jitter:* **`Thomson-20 = 0.1258`** vs. `Fib-20 = 0.1777` vs. `Dodec-20 = 0.2247` vs. `Icosa-12 = 0.3749`.
+
+**Physical Explanation:** Even though `Dodec-20` is an exact spherical 5-design (`1.50e-16`), its vertices cluster at `41.81°` edge distance while leaving **12 large pentagonal gaps** (`37.4°` covering radius at each face center). For localized 3D lobes ($\kappa \ge 4.5$), energy rotating across an empty pentagon vs. a vertex aliases into $L \le 2$ far more severely than on **`Thomson-20`**, whose `46.09°` minimum separation cuts rotational jitter nearly in half (`0.126` vs `0.225`) and wins **9 / 12 preregistered cells** (`0 / 20` sets for `Dodec-20` on `SH L=0..2`). Going from `Icosa-12` to 20 sensors buys **+19 to +39 pts**, confirming that 20 sensors are worth having — at **Thomson-20** coordinates rather than dodecahedron vertices.
+
+---
+
+## 5. Summary of Scientific Positioning (Final Post-Falsification Record)
 
 1. **Unstructured Text Memory & `BasinFormer-1M` (`§4.1–§4.8, §4.10–§4.11`): Not Recommended to Pursue.**
-   - Against proper equal-RAM, equal-byte, and nonlinear baselines, the 5D dodecahedral text-memory engine did not earn its complexity: the 5D lattice showed no detectable gain over uncoupled nodes (10 seeds), `hippo_replay` failed badly past its 64-slot buffer compared to trivial 8 KB bitset 1-NN, `W_pc` lost to an equal-RAM 512 KiB raw vector 1-NN ring buffer in both AUROC and 400–770× query speed, a 10-line random bilinear sketch beat it on XOR (`100%` vs `86–92%`, 9.4× faster), and compressed 512 B Linear Multi-EMA beat it on 500-turn real text (`100%` vs `93.3%`) as well as on `BasinFormer-1M` (`100%` vs `86.7%` unseen paraphrases).
+   - Against equal-RAM, equal-byte, and nonlinear baselines, the 5D dodecahedral text-memory engine did not earn its complexity: the 5D lattice showed no detectable gain over uncoupled nodes (10 seeds), `hippo_replay` failed badly past its 64-slot buffer compared to trivial 8 KB bitset 1-NN, `W_pc` lost to an equal-RAM 512 KiB raw vector 1-NN ring buffer in both AUROC and 400–770× query speed, a 10-line random bilinear sketch beat it on XOR (`100%` vs `86–92%`, 9.4× faster), and compressed 512 B Linear Multi-EMA beat it on 500-turn real text (`100%` vs `93.3%`) as well as on `BasinFormer-1M` (`100%` vs `86.7%` unseen paraphrases).
    - The only untested loose end on text is the **8-byte (64-bit) compressed state** row (`70.0%` vs `55.6%` on 15 queries), which would need a much larger query set and stronger binary compressors before drawing any conclusion.
-2. **3D Spherical $SO(3)$ Sensing (`§4.9, §4.11`): Good Candidate Layout, Not Yet a Demonstrated Winner.**
-   - The regular dodecahedron is a clean, symmetric, easy-to-fabricate 20-point spherical layout that clearly beats Fibonacci-20 on rotated constellation recall (`74.7%` vs `52.7%`; and `68.7%` vs `56.0%` under identical Spherical Harmonics) — but is currently **level with Coulomb-optimal `Thomson-20`** (`72.7%`, jitter `0.2865`) and needs the multi-seed `Dodec-20` vs `Thomson-20` vs `Icosahedron-12` physical-noise benchmark above before claiming superiority.
+2. **20-Vertex Regular Dodecahedron for 3D Spherical $SO(3)$ Sensing (`§4.9, §4.11–§4.12`): Falsified Against `Thomson-20` + `SH L=0..2`.**
+   - Across 150,000 unseen `$SO(3)$` probes (20 object sets × 3 physical regimes), `Dodec-20` scored **0 / 12 preregistered wins** against Coulomb-optimal `Thomson-20` (3 ties on pure angle-bins, **9 decisive losses** on properly determined Spherical Harmonics $L=0..2$ and $L=0..3$, including `76.7%` vs `93.9%` Ideal and `60.8%` vs `70.2%` Physical). For 20-point localized spherical sensing, **`Thomson-20` + `SH L=0..2`** is strictly better unless symmetric platonic mechanical fabrication is the overriding constraint.
 
 See [`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md) for the developer guide, wire protocol spec, and Ollama setup.
