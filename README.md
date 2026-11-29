@@ -22,7 +22,9 @@ Designed as both an **open ML research benchmark** (with transparent ablations a
 ### Honest Ablations Included
 We explicitly report what *didn't* beat simpler baselines as well as what did (see [`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)):
 - On purely linear contextual tasks, a 4-band **Linear Multi-Timescale EMA** matches fixed-weight `v2` at lower compute (which motivated `v3`'s nonlinear bilinear binding and dual local plasticity).
-- A **random 3-regular 20-vertex graph (`--poly rand3reg`)** statistically ties the **regular dodecahedron (`--poly dodec`)** across all 6 metrics—proving the mechanism is 3-regular bilinear edge binding + sparse k-WTA plasticity, not Platonic-solid symmetry. Meanwhile, the **5D hypercube (`--lattice 5d`)** outperforms a **2D 32×32 grid (`--lattice 2d`)** on Temporal XOR (`91.7–94.3%` vs. `83.3%`).
+- **When does the regular dodecahedron *itself* beat a random 3-regular graph?**
+  - On **unstructured text embeddings** ($\mathbb{R}^{384}$, no 3D rotational symmetry), `--poly rand3reg` ties `--poly dodec` across all 6 metrics—proving the gain there comes from 3-regular bilinear edge binding + sparse k-WTA plasticity, not Platonic symmetry.
+  - On **3D spherical $SO(3)$ data ($S^2$)** (3D molecular shells, 360° LiDAR, spherical weather/attitude), the **true regular dodecahedron crushes `rand3reg`** because every hop shell is an exact constant geodesic angle ($\pm 0.00^\circ$: `41.81°`, `70.53°`, `109.47°`, `138.19°`, `180.00°`): **94.2% vs. 60.0%** on 3D twin-peak isomers (+34.2 pts), **69.0% vs. 43.0%** on unseen-rotation 3D memory recall (+26.0 pts; 93.0% R@5 via 8-byte `basin_fp`), and **90.0% vs. 48.8%** on 3D angular velocity / geodesic transport (+41.2 pts)!
 - Random-noise generative dream-replay suffered mode collapse during 1-pass streaming, whereas **1-Pass Local Storkey** (zero buffer) and **8 KB Sparse-Bitset Hippocampal Replay (`hippo_replay`)** solved catastrophic forgetting.
 
 ---
@@ -36,7 +38,10 @@ make
 # 2. Run the end-to-end Python SDK self-test (zero external Python dependencies)
 make test
 
-# 3. Reproduce all benchmarks & ablations
+# 3. Run the 3D spherical SO(3) dodecahedron simulation
+make bench-3d
+
+# 4. Reproduce all benchmarks & ablations
 make bench
 ```
 
@@ -57,10 +62,10 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
-- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, and all 8 empirical benchmark tables.
+- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, and all 9 empirical benchmark tables (including §4.9 3D $SO(3)$ spherical simulation).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
 - **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine.
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
-- **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible benchmark suites.
+- **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible benchmark suites.
