@@ -419,4 +419,5 @@ To settle Control 6 decisively, we preregistered a 20-set paired benchmark (**20
 2. **20-Vertex Regular Dodecahedron for 3D Spherical $SO(3)$ Sensing (`§4.9, §4.11–§4.12`): Falsified Against `Thomson-20` + `SH L=0..2`.**
    - Across 150,000 unseen `$SO(3)$` probes (20 object sets × 3 physical regimes), `Dodec-20` scored **0 / 12 preregistered wins** against Coulomb-optimal `Thomson-20` (3 ties on pure angle-bins, **9 decisive losses** on properly determined Spherical Harmonics $L=0..2$ and $L=0..3$, including `76.7%` vs `93.9%` Ideal and `60.8%` vs `70.2%` Physical). For 20-point localized spherical sensing, **`Thomson-20` + `SH L=0..2`** is strictly better unless symmetric platonic mechanical fabrication is the overriding constraint.
 
+See [`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md) for the subsequent 3-pillar investigation that actually exploits the dodecahedron's exact rotation group ($I \cong A_5$), its 5 inscribed cubes, the `IcosaDodec-32` Sobolev 9-design, and its 4D quaternion double cover (the 600-cell, $2I$).  
 See [`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md) for the developer guide, wire protocol spec, and Ollama setup.

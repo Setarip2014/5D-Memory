@@ -30,6 +30,22 @@ We explicitly report what *failed* stronger equal-RAM / equal-byte / nonlinear c
 
 ---
 
+## Where Dodecahedron Math *Actually* Wins: Exploiting $I \cong A_5$ & the 4D 600-Cell ($2I$)
+
+See **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** for the complete 3-pillar follow-up investigation once we stopped using the dodecahedron as a random reservoir / static point cloud and actually exploited its exact 60-element rotation group $I \cong A_5$, its 5 inscribed cubes, its dual compound (`IcosaDodec-32`), and its 120-vertex 4D quaternion double cover (the **600-cell**, $2I \subset S^3$):
+
+1. **Pillar 1 — Non-Abelian Dodecahedral State-Space Layers (`Dodec-600Cell-SSM` & `Dodec-5Cube-SSM`):**
+   - Trained strictly on short sequences ($L \le 16$) with opaque random tokens:
+     - **Canonical 60-State $A_5$ Word Problem (3 seeds):** `12.7K` `Dodec-600Cell-SSM` hits **`100.0%` at $L=10,000$ & $L=50,000$** (`3,125×` OOD) and **`100.0%` under `+0.5% / +2.0%` weight quantization noise** (`600Err=1.13°`), vs. `RoPE-Transformer` (`1.5%`), Mamba-style `Diag-SSM` (`1.8%`), `GRU` (`1.9%`), `Cayley-SO(5)` (`2.0%`), and continuous `Quat-SU(2)` (`67.6%` clean / **`3.2%`** under `0.5%` noise).
+     - **5-Cup Swap-and-Cycle + 50% Opaque Distractors (3 seeds):** **`405`-param** `Dodec-5Cube-SSM` (**155× smaller than `GRU`**) hits **`100.0%` at $L=10,000$** (`100.0%` under `+0.5% / +2.0%` noise, `frobErr=0.011`), vs. continuous `Exp-SO(5)` (`18.5%`).
+     - **Self-Diagnosing Boundaries:** On non-$A_5$ tasks ($Z_7$, $7 \nmid 60$), snap residuals jump `70×–120×` (`600Err=19.5°`, `frobErr=0.74–1.32`), automatically flagging incompatibility.
+2. **Pillar 2 — `IcosaDodec-32` Sobolev 9-Design & `1.08 µs` Zero-Trig 3D Pose/Chirality Alignment:**
+   - Plugging `Dodec-20`'s 12 pentagonal holes with the 12 dual icosahedron vertices yields **`IcosaDodec-32`**, which equals **Coulomb-optimal `Thomson-32` to `9.44e-16`**, forms an **exact Spherical 9-Design** (`8.88e-16` $L=0..4$ orthonormality with Sobolev weights `27/840` & `25/840`), and retains **60 exact integer permutations** (`1.08 µs`, `1.9 KB` LUT — **`7.9×` faster & `129×` smaller RAM** than dense interpolation), driving 2-stage Gauss-Newton to **`94.2%` 3D chirality discrimination** (vs `49.95%` blind for `SH`/AngleBins) and **`5.41°` median 3D pose error** under hardware noise.
+3. **Pillar 3 — 4D 600-Cell (`2I`) Full-256 `uint8_t` Fixed-Rate `2.00 b/w` Polytope Quantizer:**
+   - Packing `16` inner tesseract + `120` mid 600-cell + `120` outer 600-cell = **exact `256` codewords (`1 uint8 / 4 weights`, `4 KB` universal L1 LUT, ZERO training/calibration)** achieves **`10.08 dB`** on isotropic 384D vectors (within `0.08 dB` of trained k-Means PQ-4D `10.16 dB`) and **#1 raw Weight SQNR (`10.08 dB`) across all 36 Linear layers (`10.62M` weights) of real `all-MiniLM-L6-v2`**, beating optimal 1D Lloyd-Max (`9.32 dB`, `+0.76 dB`) and edging fixed-rate 16-bit 8D `E8` (`10.03 dB`) with a **450× smaller codebook** (while 8D `E8` slightly leads downstream embedding cosine `0.605–0.613` vs `0.598`).
+
+---
+
 ## Quick Start
 
 ```bash
@@ -48,6 +64,14 @@ make bench
 # 5. Run the 6 independent peer-review steelman controls + 20-set 3D layout settlement (requires numpy)
 python3 benchmark_claude_steelman_controls.py
 python3 benchmark_3d_dodec_vs_thomson.py
+
+# 6. Reproduce the 3-Pillar Dodecahedral Group (I = A5) & 4D 600-Cell (2I) research (requires torch/numpy/sentence-transformers)
+python3 benchmark_pillar1_quat_600cell_ssm.py
+python3 benchmark_pillar1_5cube_ssm.py
+python3 benchmark_pillar2_i60_matching.py
+python3 benchmark_pillar2b_9design_and_pose.py
+python3 benchmark_pillar3_600cell_vq.py
+python3 benchmark_pillar3b_llm_2bit_600cell.py
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -67,13 +91,16 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
+- **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up report** exploiting $I \cong A_5$, the 5 inscribed cubes, `IcosaDodec-32` Sobolev 9-Design, and the 4D 600-cell ($2I$) across non-abelian SSMs (`L=50,000`), `1.08 µs` 3D chirality/pose alignment, and real `2.00 b/w` Transformer quantization.
 - **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), all 6 peer-review steelman controls (§4.11), and the preregistered 20-set 3D layout settlement (§4.12).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
 - **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine (including native `--mode spherical3d`).
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
-- **[`benchmark_claude_steelman_controls.py`](./benchmark_claude_steelman_controls.py)** — All 6 independent peer-review steelman controls (10-seed no-lattice, `P=200` replay past eviction + 8 KB bitset 1-NN, equal-RAM 512 KiB novelty, 10-line random bilinear XOR, compressed equal-byte Linear EMA, and `Dodec-20` vs `Fibonacci-20` / `Thomson-20` / Spherical Harmonics $L=4$).
-- **[`benchmark_3d_dodec_vs_thomson.py`](./benchmark_3d_dodec_vs_thomson.py)** — Preregistered 20-set (`150,000` unseen `$SO(3)$` probes) paired showdown comparing `Dodec-20`, `Thomson-20`, `Icosa-12`, and `Fib-20` under identical pure angle-binned & Spherical Harmonics ($L=0..2$, $L=0..3$) pipelines with physical sensor imperfections.
-- **[`basin_former_1m.py`](./basin_former_1m.py)** & **[`benchmark_basin_vs_transformer_1m.py`](./benchmark_basin_vs_transformer_1m.py)** — ~1M-parameter Basin-conditioned Causal Transformer prototype and 5-way `all-MiniLM-L6-v2` comparison against `Standard-Transformer-1M` and `MiniLM-LinearEMA-1M` *(requires `torch`, `numpy`, `sentence-transformers`)*.
+- **[`benchmark_pillar1_a5_ssm.py`](./benchmark_pillar1_a5_ssm.py)**, **[`benchmark_pillar1_quat_600cell_ssm.py`](./benchmark_pillar1_quat_600cell_ssm.py)**, **[`benchmark_pillar1_5cube_ssm.py`](./benchmark_pillar1_5cube_ssm.py)** — Pillar 1 non-abelian $A_5$ / 600-cell / 5-inscribed-cube SSM benchmarks (`L <= 16 → L = 10,000`).
+- **[`benchmark_pillar2_i60_matching.py`](./benchmark_pillar2_i60_matching.py)** & **[`benchmark_pillar2b_9design_and_pose.py`](./benchmark_pillar2b_9design_and_pose.py)** — Pillar 2 zero-trig `I-60` alignment, `IcosaDodec-32` Sobolev 9-design, 3D chirality, and C++ microsecond benchmarks.
+- **[`benchmark_pillar3_600cell_vq.py`](./benchmark_pillar3_600cell_vq.py)** & **[`benchmark_pillar3b_llm_2bit_600cell.py`](./benchmark_pillar3b_llm_2bit_600cell.py)** — Pillar 3 4D 600-cell (`2I`) fixed-rate `2.00 b/w` polytope vector quantizer and real `all-MiniLM-L6-v2` 36-layer weight quantization benchmarks.
+- **[`benchmark_claude_steelman_controls.py`](./benchmark_claude_steelman_controls.py)** & **[`benchmark_3d_dodec_vs_thomson.py`](./benchmark_3d_dodec_vs_thomson.py)** — All 6 independent peer-review steelman controls and the preregistered 20-set (`150,000` probe) 3D layout settlement.
+- **[`basin_former_1m.py`](./basin_former_1m.py)** & **[`benchmark_basin_vs_transformer_1m.py`](./benchmark_basin_vs_transformer_1m.py)** — ~1M-parameter Basin-conditioned Causal Transformer prototype and 5-way `all-MiniLM-L6-v2` comparison against `Standard-Transformer-1M` and `MiniLM-LinearEMA-1M`.
 - **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible zero-dependency benchmark suites.
