@@ -19,14 +19,14 @@ Designed as both an **open ML research benchmark** (with transparent ablations a
 | **Super-Dimensional Zero-Storage Novelty** ($P = 40 > D = 25$, ZERO stored vectors) | N/A | N/A *(linear $\mathbb{R}^{25}$ subspace = 0.500 blind)* | **`0.9196` AUROC** (`0.9983` at $P=20$; `0.8522` at $P=60 = 2.4\times D$) |
 | **1-Pass Streaming Continual Learning** (Oldest-25% exact 0-bit snap, zero raw vectors) | — | — | **100.0%** ($P=20$) / **85.0%** ($P=40$) via **8 KB** sparse-bitset hippocampal ring |
 
-### Honest Ablations Included
-We explicitly report what *didn't* beat simpler baselines as well as what did (see [`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)):
-- On purely linear contextual tasks, a 4-band **Linear Multi-Timescale EMA** matches fixed-weight `v2` at lower compute (which motivated `v3`'s nonlinear bilinear binding and dual local plasticity).
-- **When does the regular dodecahedron *itself* beat a random 3-regular graph?**
-  - On **unstructured text embeddings** ($\mathbb{R}^{384}$, no 3D rotational symmetry), `--poly rand3reg` ties `--poly dodec` across all 6 metrics—proving the gain there comes from 3-regular bilinear edge binding + sparse k-WTA plasticity, not Platonic symmetry.
-  - On **3D spherical $SO(3)$ data ($S^2$)** (3D molecular shells, 360° LiDAR, spherical weather/attitude), the **true regular dodecahedron crushes `rand3reg`** because every hop shell is an exact constant geodesic angle ($\pm 0.00^\circ$: `41.81°`, `70.53°`, `109.47°`, `138.19°`, `180.00°`): **94.2% vs. 60.0%** on 3D twin-peak isomers (+34.2 pts), **69.0% vs. 43.0%** on unseen-rotation 3D memory recall (+26.0 pts; 93.0% R@5 via 8-byte `basin_fp`), and **90.0% vs. 48.8%** on 3D angular velocity / geodesic transport (+41.2 pts)!
-- **BasinFormer-1M vs. Standard Transformer-1M & Linear EMA (`§4.10`):** With real 384D `all-MiniLM-L6-v2` embeddings, a simple 4-scale Linear EMA (`MiniLM-LinearEMA-1M`, `3,072 B`) hits `100%` on unseen paraphrases and short context, beating a lossy random-projection `5D-Memory` bottleneck (`86.7%` Full / `75.0%` 8-Byte) on plain text QA—while **`BasinFormer-1M 8-Byte` still beats a pure 1M raw-text Transformer** (`75.0%` vs `26.7%` unseen paraphrases; `83.3%` vs `75.0%` multi-turn context from **8 bytes**), and **`5D-Memory W_pc` crushes Linear EMA on zero-storage 18-fact episodic familiarity (`0.9861` vs `0.7407` AUROC)**.
-- Random-noise generative dream-replay suffered mode collapse during 1-pass streaming, whereas **1-Pass Local Storkey** (zero buffer) and **8 KB Sparse-Bitset Hippocampal Replay (`hippo_replay`)** solved catastrophic forgetting.
+### Honest Ablations & Independent Peer-Review Steelman Controls (`§4.10–§4.11`)
+We explicitly report what *failed* stronger equal-RAM / equal-byte / nonlinear controls as well as what remained open (see [`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md) §4.10–§4.11):
+- **5D Lattice vs. NO Lattice (10 seeds):** No detectable benefit (`Novelty +0.0003 ± 0.0080`; Temporal/Conjunctive XOR differences within noise).
+- **Replay Past Eviction (`P=100, 200`):** `hippo_replay` (64-slot buffer) collapses to `2.0% / 0.0%` exact snap past eviction, whereas a trivial **8 KB FIFO bitset 1-NN** gets `100% / 64% / 31.5%`.
+- **Equal-RAM (512 KiB) Novelty at $D=384$:** A raw 512 KiB vector ring buffer + cosine 1-NN matches or beats `W_pc` at $P=40, 200, 600$ (`1.000 / 1.000 / 0.796` vs. `1.000 / 0.913 / 0.674`) while running **400–770× faster**.
+- **Nonlinear XOR:** A **10-line random bilinear sketch** hits **`100.0 ± 0.0%`** at `0.110 ms/step` (**9.4× faster** than `v3.2`'s `86–92%` at `1.036 ms`).
+- **Real-English 500T & `BasinFormer-1M`:** Compressed **512 B Linear Multi-EMA** gets **`100.0%`** vs. `v3.2`'s `93.3%`, and `MiniLM-LinearEMA-1M` beats `BasinFormer-1M` on plain text QA (`100%` vs. `86.7%` unseen paraphrases). At **8 bytes (64-bit)**, `v3.2` led `70.0%` vs. `55.6%` on 15 queries (too small a sample to establish a win).
+- **3D Spherical $SO(3)$ Dodecahedron Layout (`Control 6`, `§4.9`, `§4.11`):** Beats `rand3reg` (+23 to +55 pts) and `Fibonacci-20` on 25-object rotated recall (`74.7%` vs. `52.7%`; `68.7%` vs. `56.0%` under identical Spherical Harmonics $L=4$), but is **effectively level with Coulomb-optimal `Thomson-20`** (`72.7%`, jitter `0.2865` vs. `0.2874`, with `Thomson-20` ahead on the other three tasks). A good candidate physical layout, not yet a demonstrated winner over `Thomson-20` or the 12-vertex icosahedron.
 
 ---
 
@@ -44,6 +44,9 @@ make bench-3d
 
 # 4. Reproduce all benchmarks & ablations
 make bench
+
+# 5. Run the 6 independent peer-review steelman controls (requires numpy)
+python3 benchmark_claude_steelman_controls.py
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -63,11 +66,12 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
-- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, and all 10 empirical benchmark tables (including §4.9 3D $SO(3)$ spherical simulation and §4.10 `BasinFormer-1M` vs. `Standard-Transformer-1M`).
+- **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), and all 6 peer-review steelman controls (§4.11).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
 - **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine (including native `--mode spherical3d`).
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
+- **[`benchmark_claude_steelman_controls.py`](./benchmark_claude_steelman_controls.py)** — All 6 independent peer-review steelman controls (10-seed no-lattice, `P=200` replay past eviction + 8 KB bitset 1-NN, equal-RAM 512 KiB novelty, 10-line random bilinear XOR, compressed equal-byte Linear EMA, and `Dodec-20` vs `Fibonacci-20` / `Thomson-20` / Spherical Harmonics $L=4$).
 - **[`basin_former_1m.py`](./basin_former_1m.py)** & **[`benchmark_basin_vs_transformer_1m.py`](./benchmark_basin_vs_transformer_1m.py)** — ~1M-parameter Basin-conditioned Causal Transformer prototype and 5-way `all-MiniLM-L6-v2` comparison against `Standard-Transformer-1M` and `MiniLM-LinearEMA-1M` *(requires `torch`, `numpy`, `sentence-transformers`)*.
 - **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible zero-dependency benchmark suites.

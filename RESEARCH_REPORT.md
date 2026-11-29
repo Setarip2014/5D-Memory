@@ -2,7 +2,7 @@
 
 **Project:** HyperCortex / 5D Geometric Dodecahedron Memory Engine  
 **Date:** November 29, 2026  
-**Status:** Complete through `v3.2` (SIMD-accelerated C++ engine, multi-seed topology ablations, 1-pass streaming continual-learning showdown, 384D real-English benchmark, and zero-dependency Python/Ollama SDK).
+**Status:** Complete through `v3.2`, `BasinFormer-1M` (§4.10), and **Independent Peer-Review Steelman Controls (§4.11)** — including transparent negative results and falsifications.
 
 ---
 
@@ -14,16 +14,18 @@ This report documents the complete empirical investigation, architectural rebuil
 1. **Forensic Audit of v1 (Why it partially worked, and why it hit a ceiling):**  
    Original v1 ran at ~2.5 ms/turn, persisted binary state, and had `0.9999` output cosine consistency on repeated cues (encoding `sum(field[0..11])` at $R^2 = 0.54$). However, 8 concrete bugs collapsed its 25D output into a **3D subspace** (effective rank **2.48 / 25**), dropped input dims `12..24`, made `basin_fp` pure random bit noise (**31/64** Hamming on `1e-5` perturbations), and caused runaway negative saturation over long sessions.
 2. **Multi-Timescale Rebuild (`v2`) & Honest Linear Ablation:**  
-   Organizing the `4×4×4×4×4 = 1,024`-node 5D lattice into **4 coupled timescale sheets** jumped ambiguous contextual disambiguation from **0.0% (v1)** and **20.0% (Stateless Cosine RAG)** to **100.0% Recall@1**, and order-sensitive trajectory discrimination (`A→B` vs `B→A`) from **50.0% (Stateless RAG)** to **98.3%**. An honest **Linear Multi-Timescale EMA ablation** matched `v2` on linear contextual tasks — proving that fixed-weight nonlinear dynamics alone were not yet earning their extra compute.
-3. **Bilinear Binding + Dual Zero-Backprop Plasticity (`v3.1 → v3.2`) — Provably Outperforming Linear Multi-EMA:**  
-   Adding **spatial + temporal bilinear edge binding** and **dual 100% local sparse plasticity** (`131,072` small-world synapses, ~512 KB/channel) plus **SIMD Padé rational `tanh` (`-O3 -march=native -ffast-math`)** achieved:
-   - **Sub-millisecond CPU inference:** **`0.92 ms/turn` (`1,087 turns/sec`) at $D = 25$** and **`1.07 ms/turn` (`936 turns/sec`) at $D = 384$** (a **9.3× speedup** over `v3.1`'s 8.57 ms/turn).
-   - **Nonlinear Context Binding:** **100.0%** on Temporal XOR (vs. **44.7%** Linear Multi-EMA) and **93.3–98.0%** on Conjunctive XOR (vs. **50.7%** Linear Multi-EMA).
-   - **Discrete Point-Attractor Completion & Missing-Dim Reconstruction (ZERO External Memory Table):** Under **65% masking** (16/25 dims zeroed), `v3.2` snaps **85.0%** ($P=20$) / **70.0%** ($P=40$) of cues to **exact 0-bit error** on the 64-bit `basin_fp` and reconstructs the 16 missing dimensions from `0.000` (raw/EMA) to **0.873 cosine** ($P=20$) / **0.842 cosine** ($P=40$). Under **0 dB noise**, exact 0-bit snap reaches **96.7%** ($P=20$) and **91.2%** ($P=40$), raising input cosine from `0.698 → 0.973`.
-   - **Super-Dimensional Zero-Storage Novelty Detection ($P > D$):** Local predictive-coding surprise achieves **0.9983 AUROC** at $P=20$, **0.9196 AUROC** at $P=40$ ($1.6\times D$, where linear input-space PCA/subspace is mathematically blind at `0.5000`), and **0.8522 AUROC** at $P=60$ ($2.4\times D$).
-   - **Solving 1-Pass Streaming Catastrophic Forgetting:** Naive 1-pass Gardner plasticity forgot the oldest 25% of sequential memories (`10%` at $P=20$, `0%` at $P=40$), and random-noise generative dream-replay suffered mode collapse (`42.5%`). Adding **1-pass Local Storkey** (zero buffer) doubled Top-1 at $P=40$ (`33.8% → 68.8%`), while **Complementary Learning Systems 8 KB Sparse-Bitset Hippocampal Replay** (storing only 128-byte binary winner bitsets, zero raw embeddings) jumped Oldest-25% 0-bit retention from **`10% → 100.0%`** ($P=20$) and **`0% → 85.0%`** ($P=40$) in a single streaming pass (`10 ms/pattern`).
-   - **Honest Topology Ablation (3 seeds):** A **random 3-regular 20-vertex graph (`rand3reg`)** statistically tied the **regular dodecahedron (`dodec`)** across all 6 metrics, proving the gain comes from **3-regular bilinear edge binding + sparse k-WTA Gardner attractors**, not Platonic-solid symmetry. Meanwhile, the **5D hypercube** measurably beat a **2D 32×32 grid** on Temporal XOR (`91.7–94.3%` vs. `83.3%`) due to superior mixing diameter (15 vs. 62).
-   - **Real-English 500-Turn Conversation Benchmark at $D = 384$:** On 15 verbatim ambiguous follow-ups across 25 real technical/life topics, **Stateless Cosine RAG** scored **20.0% R@1**, while `v3.2` scored **93.3% R@1 / 100% R@5** with a 512-byte 128D vector (12× smaller than Linear Multi-EMA's 6 KB) and **70.0% R@1 / 100% R@5** using **only an 8-byte 64-bit `basin_fp`** (768× smaller than Multi-EMA), plus **100.0% R@1** on 115–475 turn needle questions in dual-path mode.
+   Organizing the `4×4×4×4×4 = 1,024`-node 5D lattice into **4 coupled timescale sheets** jumped ambiguous contextual disambiguation from **0.0% (v1)** and **20.0% (Stateless Cosine RAG)** to **100.0% Recall@1**, and order-sensitive trajectory discrimination (`A→B` vs `B→A`) from **50.0% (Stateless RAG)** to **98.3%**. An honest **Linear Multi-Timescale EMA ablation** matched `v2` on linear contextual tasks — showing that fixed-weight nonlinear dynamics alone were not earning their extra compute.
+3. **Bilinear Binding + Dual Zero-Backprop Plasticity (`v3.1 → v3.2`) — Outperforming Linear Baselines, Then Stress-Tested Against Steelman Controls:**  
+   Adding **spatial + temporal bilinear edge binding** and **dual 100% local sparse plasticity** (`131,072` small-world synapses, ~512 KiB/channel) plus **SIMD Padé rational `tanh` (`-O3 -march=native -ffast-math`)** achieved `0.87–1.07 ms/turn` CPU throughput and strong empirical gains over *linear* baselines (`100%` Temporal XOR vs. `44.7%`, `0.9196` super-dimensional novelty AUROC at $P=40 > D=25$, `85–96.7%` discrete attractor 0-bit snap at $P \le 40$).
+4. **Independent Peer-Review Steelman Controls (§4.10 & §4.11 — What Was Falsified vs. What Remains Open):**  
+   When stress-tested against stronger equal-RAM / equal-byte / nonlinear controls suggested by an independent blind peer review:
+   - **Unstructured text / associative memory engine (`Controls 1–5`, `§4.10`):**
+     - **5D lattice vs. NO lattice (10 seeds):** No detectable benefit (`Novelty +0.0003 ± 0.0080`; XOR differences within noise).
+     - **Streaming replay past eviction (`P=100, 200` vs. 64-slot buffer):** `hippo_replay` fails badly (`2.0%` / `0.0%`), whereas a trivial **8 KB FIFO bitset 1-NN** baseline gets `100% / 64% / 31.5%`.
+     - **Equal-RAM (512 KiB) novelty at $D=384$:** A raw 512 KiB vector ring buffer + cosine 1-NN beats `W_pc` in both AUROC (`1.000 / 1.000 / 0.796` vs. `1.000 / 0.913 / 0.674` at $P=40/200/600$) and query speed (**400–770× faster**).
+     - **Nonlinear XOR:** A **10-line random bilinear sketch** hits `100.0 ± 0.0%` at `0.110 ms/step` (**9.4× faster** than `v3.2`'s `86–92%` at `1.036 ms`).
+     - **Real-English 500T at equal bytes & `BasinFormer-1M` (`§4.10`):** Compressed **512 B Linear Multi-EMA** gets `100.0%` vs. `v3.2`'s `93.3%`, and `MiniLM-LinearEMA-1M` beats `BasinFormer-1M` on plain text QA (`100%` vs. `86.7%` unseen paraphrases). At **8 bytes (64-bit)**, `v3.2` still led `70.0%` vs. `55.6%` on 15 queries (too small a sample to establish a win, though not falsified).
+   - **3D Spherical `$SO(3)$` Dodecahedron Layout (`Control 6`, `§4.9`, `§4.11`):** Remains a **legitimate candidate layout, not yet a demonstrated winner**. On 25-object rotated constellation recall (`150` unseen rotations), `Dodec-20` scored `74.7%` vs. `Fibonacci-20` `52.7%` and `Spherical Harmonics L=4` `68.7%` (Dodec) / `56.0%` (Fib), but **Coulomb-optimal `Thomson-20` was effectively level** (`72.7%`, nearly identical jitter `0.2865` vs. `0.2874`, and higher on the other 3 tasks). Settling `Dodec-20` vs. `Thomson-20` vs. `Icosahedron-12` requires multi-dataset paired tests with identical feature code and physical sensor noise (see §4.11).
 
 ---
 
@@ -199,7 +201,7 @@ Each pattern arrives **strictly once, sequentially** (evaluated on 65%-masked + 
 
 ---
 
-### 4.9 3D Spherical $SO(3)$ Simulation: Where the True Regular Dodecahedron Provably Beats `rand3reg` (`benchmark_3d_spherical_dodec.py`)
+### 4.9 3D Spherical $SO(3)$ Simulation: Regular Dodecahedron vs. `rand3reg` (`benchmark_3d_spherical_dodec.py`)
 
 While unstructured text embeddings ($\mathbb{R}^{384}$) carry no 3D rotational symmetry (so `dodec` and `rand3reg` tie in §4.4), **3D spherical data on $S^2$** (3D molecular shells, 360° LiDAR/robotics perception, spherical weather fields, directional radar/attitude streams) *does* live under the 3D rotation group $SO(3)$.
 
@@ -280,10 +282,94 @@ Probing with **unseen paraphrases** of 18 previously streamed facts vs. 12 novel
 
 ---
 
-## 5. Summary of Scientific Positioning
+### 4.11 Independent Peer-Review Steelman Controls (`benchmark_claude_steelman_controls.py`)
 
-What is now **provably validated** and **genuinely valuable to the ML / local-LLM community**:
-1. **A reproducible, zero-backprop, sub-millisecond CPU architecture** (`0.87–1.07 ms/turn`) that unifies five capabilities in one 1,024-node dynamical engine: **native $SO(3)$-invariant 3D spherical dodecahedron perception** (`--mode spherical3d`, +23 to +55 pts over `rand3reg` at 1,156 scans/sec), **multi-timescale contextual trajectory indexing** (8-byte `basin_fp` + 512-byte vector), **100% Temporal XOR & 98% Conjunctive Binding** (impossible for Linear EMA), **super-dimensional ($P > D$) zero-storage novelty detection** (`0.9861` AUROC on unseen real-English MiniLM paraphrases; `0.998` / `0.920` / `0.852` on synthetic $P>D$), and **1-pass streaming discrete point-attractor pattern completion** (`90%` / `68.8%` exact 0-bit snap and `0.74–0.87` missing-dim reconstruction using only an 8 KB bitset hippocampal ring).
-2. **Transparent, honest ablations** — explicitly showing where Linear Multi-EMA outperforms a lossy random-projection bottleneck on plain text QA (§4.10), where random 3-regular graphs tie dodecahedra on unstructured text (§4.4) while losing decisively on 3D $SO(3)$ spheres (§4.9), where naive dream-replay mode-collapses (§4.7), and where `v3.2` genuinely wins.
+Following a blind peer review of §4.1–§4.9, we implemented and ran **all 6 requested steelman controls** directly against `v3.2` — comparing at equal RAM, equal byte budgets, stronger nonlinear baselines, past-eviction stream lengths, and stronger $SO(3)$ spherical controls.
 
-See [`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md) for the complete developer guide, wire protocol spec, and Dolphin Mistral / Ollama setup.
+#### Control 1 — 5D Lattice vs. NO Lattice (10 Independent Seeds: `42..51`)
+| Metric (10 seeds) | 5D Lattice | NO Lattice | Diff (`5D - None`) | 5D Wins |
+|---|---:|---:|---:|---:|
+| Temporal XOR (%) | `89.70 ± 7.38` | `88.30 ± 6.85` | `+1.40 ± 13.43` | 6/10 |
+| Conjunctive XOR (%) | `94.80 ± 6.01` | **`95.10 ± 6.52`** | `-0.30 ± 9.86` | 3/10 |
+| 65%-Masked 0-bit Snap (%) | `89.00 ± 5.16` | `88.50 ± 8.51` | `+0.50 ± 6.43` | 3/10 (4t) |
+| Novelty AUROC ($P=40$) | `0.9065 ± 0.0249` | `0.9062 ± 0.0290` | `+0.0003 ± 0.0080` | 5/10 |
+
+*Takeaway:* No detectable benefit from the 5D hypercube lattice. Novelty is a tight tie (`+0.0003 ± 0.0080`); XOR spreads are too wide to rule out a tiny effect, but the 5D grid is not carrying the mechanism.
+
+#### Control 2 — Streaming Replay Past Eviction ($P = 40, 100, 200$) vs. Trivial 8 KB Bitset 1-NN
+Tested with strictly 1-pass streaming and 0 dB noisy probes (`1.0*p + 0.90*unit_noise`, $D=25$). Earlier §4.6 tests ($P=20, 40$) never exceeded `HIPPO_MAX_SLOTS = 64`:
+
+| $P$ | Rule / Baseline | All 0-bit | Old25% 0-bit | New25% 0-bit | All Top-1 | Old25% Top-1 |
+|---:|---|---:|---:|---:|---:|---:|
+| 40 | `v3.2 hippo_replay` (64-slot 8 KB) | 75.0% | 90.0% | 80.0% | 87.5% | 100.0% |
+| 40 | `v3.2 storkey1` (0-buffer) | 32.5% | 0.0% | 100.0% | 80.0% | 40.0% |
+| 40 | **Trivial 8 KB Bitset 1-NN (FIFO)** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** |
+| 100 | `v3.2 hippo_replay` *(past eviction)* | **2.0%** | 0.0% | **0.0%** | 6.0% | 4.0% |
+| 100 | `v3.2 storkey1` (0-buffer) | 7.0% | 0.0% | 28.0% | 15.0% | 0.0% |
+| 100 | **Trivial 8 KB Bitset 1-NN (FIFO)** | **64.0%** | 0.0% | **100.0%** | **64.0%** | 0.0% |
+| 200 | `v3.2 hippo_replay` *(past eviction)* | **0.0%** | 0.0% | **0.0%** | 0.5% | 2.0% |
+| 200 | `v3.2 storkey1` (0-buffer) | 0.5% | 0.0% | 2.0% | 3.0% | 2.0% |
+| 200 | **Trivial 8 KB Bitset 1-NN (FIFO)** | **31.5%** | 0.0% | **98.0%** | **31.5%** | 0.0% |
+
+*Takeaway:* `hippo_replay` fails badly once the stream exceeds its 64-slot buffer (collapsing to `2.0%` at $P=100$ and `0.0%` at $P=200$, even on the newest 25% of items), while a trivial 8 KB FIFO bitset 1-NN outperforms it at every $P$.
+
+#### Control 3 — Equal-RAM (512 KiB) Novelty at $D = 384$: Raw 1-NN Ring Buffer vs. `W_pc`
+`W_pc` occupies `1024 × 128 × 4 B = 512 KiB` of fixed parametric RAM (not "zero storage"). An equal-RAM 512 KiB float32 ring buffer holds `341` raw 384D vectors:
+
+| $P$ | Method (512 KiB RAM Budget) | All AUROC | Oldest-25% AUROC | Query ms |
+|---:|---|---:|---:|---:|
+| 40 | **Raw 512 KiB Ring Buffer (1-NN)** | **1.0000** | **1.0000** | **0.0018** |
+| 40 | `5D-Memory v3.2 W_pc` (512 KiB) | 1.0000 | 1.0000 | 1.3844 |
+| 200 | **Raw 512 KiB Ring Buffer (1-NN)** | **1.0000** | **1.0000** | **0.0026** |
+| 200 | `5D-Memory v3.2 W_pc` (512 KiB) | 0.9131 | 0.7558 | 1.3972 |
+| 600 | **Raw 512 KiB Ring Buffer (1-NN)** | **0.7958** | **0.5295** | **0.0034** |
+| 600 | `5D-Memory v3.2 W_pc` (512 KiB) | 0.6740 | 0.5025 | 1.4140 |
+
+*Takeaway:* At equal 512 KiB RAM, a raw vector ring buffer + cosine 1-NN matches or beats `W_pc` in AUROC at every $P$ (including past 341-vector eviction at $P=600$) while running **400–770× faster**.
+
+#### Control 4 — Nonlinear XOR vs. 10-Line Random Bilinear Sketch (Matched 128D, 5 Seeds)
+| Model (128D Readout, 5 seeds) | Temporal XOR | Conjunctive XOR | ms/step |
+|---|---:|---:|---:|
+| `5D-Memory v3.2` (C++ 1,024-node) | `86.40 ± 8.93%` | `92.20 ± 7.82%` | `1.036` |
+| **10-Line Random Bilinear Sketch** (`tanh(Ax) * tanh(Bx')`) | **`100.00 ± 0.00%`** | **`100.00 ± 0.00%`** | **`0.110`** |
+
+*Takeaway:* A 10-line NumPy random bilinear sketch outperforms the 1,024-node C++ reservoir in both accuracy (`100%` vs `86–92%`) and speed (**9.4× faster**).
+
+#### Control 5 — Real-English 500-Turn Exp 4 with Equal-Byte Compressed Linear Multi-EMA
+| Method (15 Verbatim Ambiguous Follow-Ups in 500T) | Bytes | R@1 | R@5 | MRR |
+|---|---:|---:|---:|---:|
+| Linear Multi-EMA Full (1536D) | 6,144 B | 100.0% | 100.0% | 1.000 |
+| **Linear Multi-EMA Projected (128D)** | **512 B** | **100.0%** | **100.0%** | **1.000** |
+| `5D-Memory v3.2` Context Vec (128D) | 512 B | 93.3% | 100.0% | 0.967 |
+| Linear Multi-EMA LSH (64-bit) | 8 B | 55.6% | 100.0% | 0.735 |
+| `5D-Memory v3.2 basin_fp` (64-bit) | 8 B | 70.0% | 100.0% | 0.807 |
+
+*Takeaway:* At equal 512 B, compressed Linear Multi-EMA beats `v3.2` (`100.0%` vs `93.3%`). At 8 bytes, `v3.2` still led `70.0%` vs `55.6%`, though 15 queries is too small a sample to establish a statistically reliable win (or falsify one) without larger test sets and stronger binary compressors.
+
+#### Control 6 — 3D Spherical $SO(3)$ Showdown: `Dodec-20` vs. `Fibonacci-20`, `Thomson-20`, and Spherical Harmonics ($L=0..4$)
+To replace the lopsided `rand3reg` control in §4.9, we tested all 20-point spherical layouts using the **same angle-binned 5-shell + 12-cluster feature function** (`extract_angle_shell_features`) alongside **classical real Spherical Harmonics ($L=0..4$, power spectrum + band-filtered $S^2$ bispectrum)**:
+
+| 3D $SO(3)$ Method (All 25D Spatial) | 6-Motif | Twin-Iso | 25-Obj Rotated R@1 | Spin-4Cls | $SO(3)$ Jitter *(lower=better)* | µs/scan *(Py)* |
+|---|---:|---:|---:|---:|---:|---:|
+| **`Dodec-20`** *(Angle Shells + 12 Pentagons)* | 96.7% | 95.0% | **74.7%** | 60.0% | `0.2874` | 730 |
+| `Fibonacci-20` *(Angle-Binned + 12 5-NN Clusters)* | 97.1% | **100.0%** | 52.7% | 58.3% | `0.4134` | 691 |
+| `Thomson-20` *(Coulomb-Optimal, Angle-Binned)* | **97.5%** | 98.3% | 72.7% | 64.2% | **`0.2865`** | 693 |
+| `Spherical Harmonics L=4` *(on `Dodec-20`)* | 94.2% | 97.5% | 68.7% | 63.3% | `0.3895` | **195** |
+| `Spherical Harmonics L=4` *(on `Fibonacci-20`)* | 95.8% | 99.2% | 56.0% | **66.7%** | `0.5751` | **195** |
+
+*Careful Geometric & Methodological Notes (from peer review):*
+1. **`Thomson-20` is effectively level with `Dodec-20`:** On this single 25-object set (no error bars), `Dodec-20` edged `Thomson-20` on constellation recall (`74.7%` vs `72.7%`) with virtually identical rotational jitter (`0.2874` vs `0.2865`), while `Thomson-20` scored higher on the other three tasks (`97.5%`, `98.3%`, `64.2%`).
+2. **Spherical 5-design mathematics:** While the 20-vertex dodecahedron is a spherical 5-design (as is the 12-vertex icosahedron), exact quadrature of products $Y_\ell^m Y_{\ell'}^{m'}$ up to degree $L$ requires design strength $2L$ — so strength 5 only guarantees exactness through **$L=2$**, not $L=4$ (which has 25 coefficients and is underdetermined on 20 samples). Exact equal angles inside each hop shell (`0.0°` variance vs. `2.6°–10.6°`) is a distinct property from being a 5-design, and this single-run table does not yet isolate which property drove the `68.7%` vs `56.0%` Spherical Harmonics gap over Fibonacci-20 (nor was Spherical Harmonics run on `Thomson-20`).
+3. **What would settle the 3D sensing layout question:** Running identical angle-binned and Spherical Harmonics ($L \le 2$ and $L=4$) pipelines across **$\ge 10$ independent object sets** with paired differences comparing `Dodec-20`, `Thomson-20`, and the **12-vertex icosahedron**, under realistic physical sensor noise, gain mismatch, and vertex placement error.
+
+---
+
+## 5. Summary of Scientific Positioning (Post-Falsification)
+
+1. **Unstructured Text Memory & `BasinFormer-1M` (`§4.1–§4.8, §4.10–§4.11`): Not Recommended to Pursue.**
+   - Against proper equal-RAM, equal-byte, and nonlinear baselines, the 5D dodecahedral text-memory engine did not earn its complexity: the 5D lattice showed no detectable gain over uncoupled nodes (10 seeds), `hippo_replay` failed badly past its 64-slot buffer compared to trivial 8 KB bitset 1-NN, `W_pc` lost to an equal-RAM 512 KiB raw vector 1-NN ring buffer in both AUROC and 400–770× query speed, a 10-line random bilinear sketch beat it on XOR (`100%` vs `86–92%`, 9.4× faster), and compressed 512 B Linear Multi-EMA beat it on 500-turn real text (`100%` vs `93.3%`) as well as on `BasinFormer-1M` (`100%` vs `86.7%` unseen paraphrases).
+   - The only untested loose end on text is the **8-byte (64-bit) compressed state** row (`70.0%` vs `55.6%` on 15 queries), which would need a much larger query set and stronger binary compressors before drawing any conclusion.
+2. **3D Spherical $SO(3)$ Sensing (`§4.9, §4.11`): Good Candidate Layout, Not Yet a Demonstrated Winner.**
+   - The regular dodecahedron is a clean, symmetric, easy-to-fabricate 20-point spherical layout that clearly beats Fibonacci-20 on rotated constellation recall (`74.7%` vs `52.7%`; and `68.7%` vs `56.0%` under identical Spherical Harmonics) — but is currently **level with Coulomb-optimal `Thomson-20`** (`72.7%`, jitter `0.2865`) and needs the multi-seed `Dodec-20` vs `Thomson-20` vs `Icosahedron-12` physical-noise benchmark above before claiming superiority.
+
+See [`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md) for the developer guide, wire protocol spec, and Ollama setup.
