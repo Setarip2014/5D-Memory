@@ -1,0 +1,20 @@
+# Compiled binaries
+dodec_5d_server
+dodec_5d_server_v1
+dodec_5d_server_v2
+dodec_5d_server_v3
+*.o
+*.out
+
+# Persisted runtime state & ledgers
+*.bin
+*.ledger.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+*.swp
