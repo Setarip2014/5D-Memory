@@ -139,10 +139,12 @@ class Dodec5DClient:
         poly: str = "dodec",
         lattice: str = "5d",
         stream_rule: str = "hippo_replay",
+        mode: str = "vector",
         state_file: str = "hypercortex_universe.bin",
         quiet: bool = True,
     ):
-        self.input_dim = input_dim
+        self.mode = mode
+        self.input_dim = 20 if mode == "spherical3d" else input_dim
         self.output_dim = output_dim
         cmd = [
             binary,
@@ -155,6 +157,7 @@ class Dodec5DClient:
             "--poly", poly,
             "--lattice", lattice,
             "--stream-rule", stream_rule,
+            "--mode", mode,
             "--state", state_file,
         ]
         if quiet:
@@ -214,6 +217,13 @@ class Dodec5DClient:
     def surprise(self, vec: List[float]) -> float:
         self._send_vec("SURPRISE", vec)
         return struct.unpack("<f", self.proc.stdout.read(4))[0]
+
+    def get_vertices(self) -> List[Tuple[float, float, float]]:
+        self.proc.stdin.write(b"GET_VERTICES\n")
+        self.proc.stdin.flush()
+        n = struct.unpack("<I", self.proc.stdout.read(4))[0]
+        raw = struct.unpack(f"<{3 * n}f", self.proc.stdout.read(12 * n))
+        return [(raw[3 * i], raw[3 * i + 1], raw[3 * i + 2]) for i in range(n)]
 
     def reset(self) -> None:
         self.proc.stdin.write(b"RESET\n")

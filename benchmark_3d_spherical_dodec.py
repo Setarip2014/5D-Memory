@@ -741,6 +741,110 @@ def main():
     print(f"  Random 3-Regular Temporal Shells (rand3reg) : {m_rand:5.1f}%")
     print(f"  TRUE Regular Dodecahedron Temporal Shells   : {m_dodec:5.1f}%")
 
+    # ------------------------------------------------------------------
+    # TASK 4: NATIVE C++ --mode spherical3d END-TO-END BENCHMARK
+    #         ZERO Python feature engineering, ZERO external scaling!
+    #         Streams raw 20-float S^2 scans directly into dodec_5d_server_v3!
+    # ------------------------------------------------------------------
+    from hypercortex_memory import Dodec5DClient
+
+    print("\n==========================================================================")
+    print("  TASK 4: NATIVE C++ --mode spherical3d END-TO-END (RAW 20-FLOAT SCANS!)")
+    print("          Zero Python feature extraction, zero external scaler")
+    print("==========================================================================")
+
+    for poly_name in ("rand3reg", "dodec"):
+        cli = Dodec5DClient(
+            binary=V3_BIN,
+            mode="spherical3d",
+            poly=poly_name,
+            output_dim=128,
+            seed=42,
+            state_file="/tmp/no_native_sph.bin",
+            quiet=True,
+        )
+        c_verts = cli.get_vertices()
+        assert len(c_verts) == 20
+
+        # 4a. Latency on 300 raw 20-float spherical scans
+        t0 = time.perf_counter()
+        for _ in range(300):
+            cli.process(ref_flat[0])
+        t_ms = (time.perf_counter() - t0) * 1000.0 / 300.0
+
+        # 4b. Unseen-rotation 25-object 3D constellation recall (raw 20-float scans -> C++!)
+        cli.reset_all()
+        # Stream the 25 canonical scans once so native C++ Welford self-calibration adapts automatically
+        for i in range(N_OBJ):
+            cli.process(ref_flat[i])
+        ref_fp_c, ref_out_c = [], []
+        for i in range(N_OBJ):
+            fp, o = cli.probe_cue(ref_flat[i])
+            ref_fp_c.append(fp); ref_out_c.append(o)
+
+        h1_vec, h1_fp, h5_fp = 0, 0, 0
+        rng_t4 = random.Random(31415)
+        for idx, lobes in enumerate(constellations):
+            for _ in range(4):
+                R = rand_so3_matrix(rng_t4)
+                qv = sample_constellation(c_verts, lobes, R, rng_t4, noise_std=0.10)
+                qfp, qo = cli.probe_cue(qv)
+                if max(range(N_OBJ), key=lambda j: cos_sim(qo, ref_out_c[j])) == idx:
+                    h1_vec += 1
+                ranks_fp = sorted(range(N_OBJ), key=lambda j: (qfp ^ ref_fp_c[j]).bit_count())
+                if ranks_fp[0] == idx:
+                    h1_fp += 1
+                if idx in ranks_fp[:5]:
+                    h5_fp += 1
+
+        # 4c. Streaming 3D Angular Transport directly via C++ PROCESS (2 raw 20-float scans!)
+        Xt_tr, yt_tr, Xt_te, yt_te = [], [], [], []
+        rng_m = random.Random(27182)
+        for split in ("train", "test"):
+            n_per = 50 if split == "train" else 30
+            for cls in range(4):
+                for _ in range(n_per):
+                    c0_dir = v3_unit((rng_m.gauss(0, 1), rng_m.gauss(0, 1), rng_m.gauss(0, 1)))
+                    lobes = [(c0_dir, 9.0, 1.8)]
+                    I3_id = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+                    v0 = sample_constellation(c_verts, lobes, I3_id, rng_m, noise_std=0.08)
+                    tmp = (rng_m.gauss(0, 1), rng_m.gauss(0, 1), rng_m.gauss(0, 1))
+                    pr = v3_dot(tmp, c0_dir)
+                    ax = v3_unit((tmp[0] - pr * c0_dir[0], tmp[1] - pr * c0_dir[1], tmp[2] - pr * c0_dir[2]))
+                    ang = [42.0, 71.0, 180.0, 110.0][cls]
+                    v1 = sample_constellation(c_verts, lobes, axis_angle_matrix(ax, math.radians(ang)), rng_m, noise_std=0.08)
+                    cli.reset()
+                    cli.process(v0)
+                    _, o1 = cli.process(v1)
+                    if split == "train":
+                        Xt_tr.append(o1); yt_tr.append(cls)
+                    else:
+                        Xt_te.append(o1); yt_te.append(cls)
+        acc_stream, _ = ridge_multiclass_acc(Xt_tr, yt_tr, Xt_te, yt_te, 4, alpha=2.0)
+
+        # 4d. Zero-storage 3D rotated novelty AUROC (consolidate 15 objects at R_0, probe at unseen rotations!)
+        cli.reset_all()
+        for _ in range(3):
+            for i in range(15):
+                cli.consolidate(ref_flat[i], streaming=False)
+        fam_s, nov_s = [], []
+        rng_n = random.Random(16180)
+        for i in range(N_OBJ):
+            for _ in range(3):
+                R = rand_so3_matrix(rng_n)
+                qv = sample_constellation(c_verts, constellations[i], R, rng_n, noise_std=0.08)
+                s_val = cli.surprise(qv)
+                if i < 15:
+                    fam_s.append(s_val)
+                else:
+                    nov_s.append(s_val)
+        auroc_c = compute_auroc(fam_s, nov_s)
+        cli.close()
+
+        tag = "TRUE DODEC (--poly dodec)   " if poly_name == "dodec" else "CONTROL    (--poly rand3reg)"
+        print(f"  [{tag}] {t_ms:4.2f} ms/scan ({1000/t_ms:4.0f}/s) | 3D Recall: 128D={h1_vec:5.1f}%, 64b fp={h1_fp:5.1f}% (R@5={h5_fp:5.1f}%) | Stream Spin={acc_stream:5.1f}% | Novelty AUROC={auroc_c:.4f}")
+
 
 if __name__ == "__main__":
     main()
+

@@ -226,6 +226,14 @@ Using the **exact same 20 $S^2$ sample points** and the **exact same 25D graph-i
 
 **Key Geometric Discovery:** Not only does the true regular dodecahedron outperform `rand3reg` by **+26 to +41 percentage points** on $SO(3)$-invariant 3D structure and motion tasks, feeding its 25D spherical invariants into **5D-Memory `v3.2`** further boosted 3D rotated constellation recall from `65.0% → 69.0%` Top-1 (`93.0%` Recall@5 with an 8-byte 64-bit `basin_fp`).
 
+#### Native C++ `--mode spherical3d` End-to-End Benchmark (Task 4 — Raw 20-Float Scans In, Zero Python Feature Extraction)
+Implementing the $SO(3)$-invariant dodecahedral front-end (25 spatial invariants including 3-point pentagonal bispectrum + 11 spatiotemporal geodesic transport channels + online Welford self-calibration) directly inside C++ ([`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)) lets clients stream raw 20-float $S^2$ sensor scans directly into the engine:
+
+| Native C++ `--mode spherical3d` | Latency / Throughput | Unseen-Rotation 3D Recall (128D) | 8-Byte 64b `basin_fp` Recall | Streaming 3D Angular Transport (`42/71/110/180°`) | Zero-Storage 3D Rotated Novelty AUROC |
+|---|---:|---:|---:|---:|---:|
+| `--poly rand3reg` *(Control)* | `0.88 ms/scan` (`1,139/s`) | 32.0% | 33.0% *(R@5: 82%)* | 34.2% | `0.6059` |
+| **`--poly dodec` *(TRUE Dodecahedron)*** | **`0.87 ms/scan` (`1,156/s`)** | **64.0% (+32 pts)** | **56.0% (+23 pts)** | **89.2% (+55 pts!)** | **`0.7126` (+0.107)** |
+
 ---
 
 ## 5. Summary of Scientific Positioning

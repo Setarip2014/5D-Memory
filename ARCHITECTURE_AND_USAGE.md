@@ -111,26 +111,41 @@ mem.close()
 | `--dream-replay <int>` | `0` | Generative random-noise dream-replay count (only used when `--stream-rule gardner`; see `RESEARCH_REPORT.md` §4.6 on mode collapse) |
 | `--poly <mode>` | `dodec` | Internal 20-vertex graph: `dodec` (regular dodecahedron) or `rand3reg` (random 3-regular ablation) |
 | `--lattice <mode>` | `5d` | Inter-node lattice: `5d` (`4^5` hypercube), `2d` (`32×32` grid), or `none` (isolated nodes) |
-| `--state <path>` | `dodec_universe_5d_plastic_v3.bin` | Binary persistence file (stores node state, `W_pc`, `W_attr`, `D_rec`, and 8 KB `hippo_ring`) |
+| `--mode <mode>` | `vector` | Input front-end: `vector` (arbitrary `input_dim` embeddings) or `spherical3d` (native 20-float $S^2$ sensor scans with $SO(3)$-invariant dodecahedral hop-shell + pentagonal bispectrum + online Welford self-calibration at ~0.87 ms/scan) |
+| `--state <path>` | `dodec_universe_5d_plastic_v3.bin` | Binary persistence file (stores node state, `W_pc`, `W_attr`, `D_rec`, 8 KB `hippo_ring`, and spherical Welford stats) |
 | `--quiet` | off | Suppress startup diagnostics on `stderr` |
+
+### Native 3D Spherical Mode (`--mode spherical3d`)
+```python
+from hypercortex_memory import Dodec5DClient
+
+with Dodec5DClient(mode="spherical3d", poly="dodec", output_dim=128) as eng:
+    # Exact 20 equidistant (x, y, z) unit-sphere sampling points of the regular dodecahedron
+    verts = eng.get_vertices()
+
+    # Stream raw 20-float sensor scans (e.g. 360-deg LiDAR, molecular shell, spherical field)
+    fp, ctx128 = eng.process(raw_20_float_scan)          # ~0.87 ms/scan (1,150+ scans/sec)
+    surprise   = eng.surprise(rotated_20_float_scan)     # SO(3)-invariant zero-storage novelty
+```
 
 ---
 
 ## 5. Binary Stdin/Stdout Wire Protocol (`v3.2`)
 
-On startup, the server writes `DODEC_5D_PLASTIC_V3_READY\n` to `stdout`. All integers and IEEE-754 floats are native little-endian binary.
+On startup, the server writes `DODEC_5D_PLASTIC_V3_READY\n` to `stdout`. All integers and IEEE-754 floats are native little-endian binary. In `--mode spherical3d`, `wire_in = 20` floats.
 
 | Command (`\n`-terminated) | Input Payload (`stdin`) | Output Payload (`stdout`) | Description |
 |---|---|---|---|
-| `PROCESS` | `float[input_dim]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Mutates live 5D universe; returns 64-bit multi-band LSH `basin_fp` + `output`. |
-| `PROBE` | `float[input_dim]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Non-mutating contextual probe from current live state. |
-| `PROBE_CUE` | `float[input_dim]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Non-mutating stateless cue probe from neutral state. |
-| `CONSOLIDATE` | `float[input_dim]` | `float surp`, `uint64 fp`, `uint32 sz`, `float[sz]` | Multi-epoch Gardner + predictive-coding consolidation (for offline/interleaved consolidation). |
-| `CONSOLIDATE_STREAM` | `float[input_dim]` | `float surp`, `uint64 fp`, `uint32 sz`, `float[sz]` | Single-pass streaming consolidation using `--stream-rule` (default `hippo_replay`). |
-| `PROBE_SPARSE` | `float[input_dim]` | `uint64 fp`, `uint32 sz`, `float[sz]`, `uint32 rsz`, `float[rsz]` | Pre-relaxation sparse k-WTA hash, code slice, and decoded input. |
-| `RECALL_ATTRACTOR` | `float[input_dim]` | `float energy`, `uint64 fp`, `uint32 sz`, `float[sz]`, `uint32 rsz`, `float[rsz]` | 8-step discrete sparse k-WTA attractor snap + reconstructed input `recon[input_dim]`. |
-| `SURPRISE` | `float[input_dim]` | `float surprise` | Non-mutating zero-storage predictive surprise MSE $\|z - W_{\text{pc}} z\|^2$. |
-| `RESET` | *(none)* | `uint8 ok` | Resets dynamic state (`x, y, phase, vertices, edges`) while keeping plastic weights intact. |
-| `RESET_ALL` | *(none)* | `uint8 ok` | Resets both dynamic state AND all plastic synapses (`W_pc`, `W_attr`, `D_rec`, `hippo_ring`). |
-| `SAVE_STATE` | *(none)* | `uint8 ok` | Writes complete state + plastic synapses + 8 KB hippocampal ring to `--state`. |
+| `PROCESS` | `float[wire_in]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Mutates live 5D universe; returns 64-bit multi-band LSH `basin_fp` + `output`. |
+| `PROBE` | `float[wire_in]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Non-mutating contextual probe from current live state. |
+| `PROBE_CUE` | `float[wire_in]` | `uint64 fp`, `uint32 sz`, `float[sz]` | Non-mutating stateless cue probe from neutral state. |
+| `CONSOLIDATE` | `float[wire_in]` | `float surp`, `uint64 fp`, `uint32 sz`, `float[sz]` | Multi-epoch Gardner + predictive-coding consolidation (for offline/interleaved consolidation). |
+| `CONSOLIDATE_STREAM` | `float[wire_in]` | `float surp`, `uint64 fp`, `uint32 sz`, `float[sz]` | Single-pass streaming consolidation using `--stream-rule` (default `hippo_replay`). |
+| `PROBE_SPARSE` | `float[wire_in]` | `uint64 fp`, `uint32 sz`, `float[sz]`, `uint32 rsz`, `float[rsz]` | Pre-relaxation sparse k-WTA hash, code slice, and decoded input. |
+| `RECALL_ATTRACTOR` | `float[wire_in]` | `float energy`, `uint64 fp`, `uint32 sz`, `float[sz]`, `uint32 rsz`, `float[rsz]` | 8-step discrete sparse k-WTA attractor snap + reconstructed input `recon`. |
+| `SURPRISE` | `float[wire_in]` | `float surprise` | Non-mutating zero-storage predictive surprise MSE $\|z - W_{\text{pc}} z\|^2$. |
+| `GET_VERTICES` | *(none)* | `uint32 20`, `float[60]` | Returns the 20 equidistant `(x, y, z)` unit-sphere dodecahedron sampling coordinates. |
+| `RESET` | *(none)* | `uint8 ok` | Resets dynamic state (`x, y, phase, vertices, edges, prev_sphere`) while keeping plastic weights intact. |
+| `RESET_ALL` | *(none)* | `uint8 ok` | Resets dynamic state, plastic synapses (`W_pc`, `W_attr`, `D_rec`, `hippo_ring`), and Welford stats. |
+| `SAVE_STATE` | *(none)* | `uint8 ok` | Writes complete state + plastic synapses + 8 KB hippocampal ring + Welford stats to `--state`. |
 | `SHUTDOWN` | *(none)* | *(exits)* | Saves state and exits cleanly. |

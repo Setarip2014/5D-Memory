@@ -26,6 +26,7 @@
 #include <fstream>
 #include <numeric>
 #include <cstdint>
+#include <queue>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -108,7 +109,7 @@ PolyTopology build_true_dodecahedron() {
 
 // Ablation baseline: random simple 3-regular 20-vertex graph (exact same 20v, 30e, 12 5-vertex groups)
 PolyTopology build_random_3regular(uint32_t seed) {
-    PolyTopology topo;
+    PolyTopology topo = build_true_dodecahedron();
     std::mt19937 gen(seed ^ 0x9E3779B9u);
 
     // Configuration model rejection sampling for a clean simple 3-regular graph on 20 vertices
@@ -233,13 +234,255 @@ private:
     std::string poly_mode;
     std::string lattice_mode;
     std::string stream_rule;
+    bool spherical_mode = false;
     mutable std::mt19937 dream_rng;
+
+    // Precomputed shortest-path geodesic hop shells d=1..5 on the 20-vertex polyhedron
+    // On a true dodecahedron: d=1 (41.81 deg), d=2 (70.53 deg), d=3 (109.47 deg), d=4 (138.19 deg), d=5 (180 deg)
+    std::array<std::vector<std::pair<int, int>>, 6> hop_shells;
+    std::array<float, 20> prev_sphere{};
+    bool has_prev_sphere = false;
+
+    // Online Welford self-calibration for spherical3d channels (zero external scaler needed!)
+    static constexpr int SPHERICAL_FEAT_DIM = 36;
+    std::array<double, SPHERICAL_FEAT_DIM> sph_mean{};
+    std::array<double, SPHERICAL_FEAT_DIM> sph_m2{};
+    uint64_t sph_count = 0;
 
     // Compact Complementary-Learning-Systems Hippocampal Index Buffer:
     // Each sparse code is packed into 16 x uint64_t = 128 bytes (ZERO raw embeddings stored; 64 slots = 8 KB total)
     static constexpr int HIPPO_MAX_SLOTS = 64;
     std::vector<std::array<uint64_t, 16>> hippo_ring;
     int hippo_write_pos = 0;
+
+    void build_hop_shells() {
+        for (int d = 0; d < 6; d++) hop_shells[d].clear();
+        std::array<std::vector<int>, 20> adj;
+        for (int e = 0; e < topo.edge_count; e++) {
+            int u = topo.edges[e].first, v = topo.edges[e].second;
+            adj[u].push_back(v);
+            adj[v].push_back(u);
+        }
+        for (int src = 0; src < 20; src++) {
+            std::array<int, 20> dist;
+            dist.fill(-1);
+            dist[src] = 0;
+            std::queue<int> q;
+            q.push(src);
+            while (!q.empty()) {
+                int u = q.front(); q.pop();
+                for (int nb : adj[u]) {
+                    if (dist[nb] == -1) {
+                        dist[nb] = dist[u] + 1;
+                        q.push(nb);
+                    }
+                }
+            }
+            for (int dst = src + 1; dst < 20; dst++) {
+                int d = dist[dst];
+                if (d >= 1 && d <= 5) hop_shells[d].push_back({src, dst});
+            }
+        }
+    }
+
+    void update_spherical_scaler(const std::vector<float>& raw_feat) {
+        sph_count++;
+        double inv_n = 1.0 / static_cast<double>(sph_count);
+        for (int i = 0; i < SPHERICAL_FEAT_DIM; i++) {
+            double x = static_cast<double>(raw_feat[i]);
+            double delta = x - sph_mean[i];
+            sph_mean[i] += delta * inv_n;
+            double delta2 = x - sph_mean[i];
+            sph_m2[i] += delta * delta2;
+        }
+    }
+
+    void apply_spherical_scaler(std::vector<float>& feat, bool use_temporal) const {
+        if (sph_count < 5) return;
+        int limit = use_temporal ? SPHERICAL_FEAT_DIM : 25;
+        double denom_n = static_cast<double>(sph_count - 1);
+        for (int i = 0; i < limit; i++) {
+            double sd = std::sqrt(sph_m2[i] / denom_n + 1e-4);
+            double z = (static_cast<double>(feat[i]) - sph_mean[i]) / sd;
+            if (z > 4.0) z = 4.0;
+            else if (z < -4.0) z = -4.0;
+            feat[i] = static_cast<float>(z);
+        }
+    }
+
+    // Converts a raw 20-vertex 3D sphere scan into a 36D SO(3)-invariant descriptor:
+    //   [0..24]  : 25 spatial I-invariant features (vertex moments, 30 geodesic edges, 12 pentagonal faces
+    //              including 3-point pentagonal bispectrum, and multi-hop geodesic shells 2..5)
+    //   [25..35] : 11 spatiotemporal geodesic transport features across hops 0..5 vs prev_sphere
+    void extract_spherical_features_raw(const std::vector<float>& raw20, bool use_temporal,
+                                        std::vector<float>& feat36) const {
+        feat36.assign(SPHERICAL_FEAT_DIM, 0.0f);
+
+        double mean = 0.0, sq_sum = 0.0;
+        float vmin = raw20[0], vmax = raw20[0];
+        for (int v = 0; v < 20; v++) {
+            float x = raw20[v];
+            mean += x;
+            sq_sum += static_cast<double>(x) * static_cast<double>(x);
+            if (x < vmin) vmin = x;
+            if (x > vmax) vmax = x;
+        }
+        mean /= 20.0;
+        double var = 0.0;
+        for (int v = 0; v < 20; v++) {
+            double d = raw20[v] - mean;
+            var += d * d;
+        }
+        var /= 20.0;
+        float sd = static_cast<float>(std::sqrt(var + 1e-6));
+        float rms = static_cast<float>(std::sqrt(sq_sum / 20.0 + 1e-6));
+
+        // Preserve zero background & lobe polarity (raw/rms) while normalizing overall amplitude
+        std::array<float, 20> u, tu;
+        double tmean = 0.0, t3 = 0.0;
+        for (int v = 0; v < 20; v++) {
+            float uv = raw20[v] / rms;
+            u[v] = uv;
+            float tv = fast_tanh(raw20[v]);
+            tu[v] = tv;
+            tmean += tv;
+            t3 += static_cast<double>(tv) * tv * tv;
+        }
+
+        // 0..4: Vertex 0-hop moments (amplitude + polarity)
+        feat36[0] = static_cast<float>(mean);
+        feat36[1] = sd;
+        feat36[2] = static_cast<float>(tmean / 20.0);
+        feat36[3] = static_cast<float>(sq_sum / 20.0);
+        feat36[4] = static_cast<float>(t3 / 20.0);
+
+        // 5..9: 1-hop geodesic edge invariants (30 exact 41.81-deg edges on dodecahedron!)
+        double ep_sum = 0.0, etp_sum = 0.0, ed2_sum = 0.0;
+        float ep_min = 1e9f, ep_max = -1e9f;
+        std::array<float, 30> ep_arr;
+        for (int e = 0; e < 30; e++) {
+            int a = topo.edges[e].first, b = topo.edges[e].second;
+            float p = raw20[a] * raw20[b];
+            ep_arr[e] = p;
+            ep_sum += p;
+            etp_sum += tu[a] * tu[b];
+            float diff = raw20[a] - raw20[b];
+            ed2_sum += diff * diff;
+            if (p < ep_min) ep_min = p;
+            if (p > ep_max) ep_max = p;
+        }
+        double ep_m = ep_sum / 30.0;
+        double ep_var = 0.0;
+        for (int e = 0; e < 30; e++) {
+            double d = ep_arr[e] - ep_m;
+            ep_var += d * d;
+        }
+        feat36[5] = static_cast<float>(ep_m);
+        feat36[6] = static_cast<float>(std::sqrt(ep_var / 30.0 + 1e-6));
+        feat36[7] = static_cast<float>(etp_sum / 30.0);
+        feat36[8] = static_cast<float>(ed2_sum / 30.0);
+        feat36[9] = ep_max - ep_min;
+
+        // 10..15: 12 exact pentagonal face invariants + 3-point pentagonal BISPECTRUM!
+        std::array<float, 12> fmeans;
+        double fm_sq = 0.0, ftm_sum = 0.0, fvar_sum = 0.0, bispec_sum = 0.0;
+        float fm_max = -1e9f;
+        for (int f = 0; f < 12; f++) {
+            const auto& fv = topo.faces[f];
+            float fm = 0.2f * (raw20[fv[0]] + raw20[fv[1]] + raw20[fv[2]] + raw20[fv[3]] + raw20[fv[4]]);
+            fmeans[f] = fm;
+            fm_sq += fm * fm;
+            ftm_sum += fast_tanh(1.5f * fm);
+            float lv = 0.0f;
+            for (int k = 0; k < 5; k++) {
+                float d = raw20[fv[k]] - fm;
+                lv += d * d;
+            }
+            fvar_sum += lv * 0.2f;
+            if (fm > fm_max) fm_max = fm;
+            // 3-point pentagonal bispectrum (captures 3D peak triplets around each pentagon!)
+            double tri = 0.0;
+            for (int k = 0; k < 5; k++) {
+                tri += static_cast<double>(u[fv[k]]) * u[fv[(k + 1) % 5]] * u[fv[(k + 2) % 5]];
+            }
+            bispec_sum += tri * 0.2;
+        }
+        feat36[10] = static_cast<float>(ftm_sum / 12.0);
+        feat36[11] = static_cast<float>(std::sqrt(fm_sq / 12.0 + 1e-6));
+        feat36[12] = static_cast<float>(fvar_sum / 12.0);
+        feat36[13] = fm_max;
+        feat36[14] = static_cast<float>(bispec_sum / 12.0);
+
+        // 15..24: Multi-hop geodesic shell correlations (hops 2, 3, 4, 5) + antipodal tanh + span
+        int cur = 15;
+        for (int d = 2; d <= 5; d++) {
+            const auto& pairs = hop_shells[d];
+            if (!pairs.empty()) {
+                double pm = 0.0, dm = 0.0;
+                for (const auto& pr : pairs) {
+                    pm += raw20[pr.first] * raw20[pr.second];
+                    float diff = raw20[pr.first] - raw20[pr.second];
+                    dm += diff * diff;
+                }
+                feat36[cur++] = static_cast<float>(pm / pairs.size());
+                feat36[cur++] = static_cast<float>(dm / pairs.size());
+            } else {
+                feat36[cur++] = 0.0f;
+                feat36[cur++] = 0.0f;
+            }
+        }
+        const auto& p5 = !hop_shells[5].empty() ? hop_shells[5] : hop_shells[4];
+        double h5t = 0.0;
+        for (const auto& pr : p5) h5t += tu[pr.first] * tu[pr.second];
+        feat36[23] = !p5.empty() ? static_cast<float>(h5t / p5.size()) : 0.0f;
+        feat36[24] = vmax - vmin;
+
+        // 25..35: 11 Spatiotemporal geodesic transport features vs prev_sphere (active during streaming!)
+        if (use_temporal && has_prev_sphere) {
+            double p_sq = 0.0;
+            for (int v = 0; v < 20; v++) p_sq += static_cast<double>(prev_sphere[v]) * prev_sphere[v];
+            float p_rms = static_cast<float>(std::sqrt(p_sq / 20.0 + 1e-6));
+            float denom = rms * p_rms;
+
+            double c0 = 0.0;
+            for (int v = 0; v < 20; v++) c0 += raw20[v] * prev_sphere[v];
+            feat36[25] = static_cast<float>((c0 / 20.0) / denom);
+
+            int tcur = 26;
+            for (int d = 1; d <= 5; d++) {
+                const auto& pairs = hop_shells[d];
+                if (!pairs.empty()) {
+                    double cd = 0.0;
+                    float mx = -1e9f;
+                    for (const auto& pr : pairs) {
+                        float p1 = raw20[pr.first] * prev_sphere[pr.second];
+                        float p2 = raw20[pr.second] * prev_sphere[pr.first];
+                        cd += 0.5 * (p1 + p2);
+                        float m12 = (p1 > p2) ? p1 : p2;
+                        if (m12 > mx) mx = m12;
+                    }
+                    feat36[tcur++] = static_cast<float>((cd / pairs.size()) / denom);
+                    feat36[tcur++] = std::asinh(mx / denom);
+                } else {
+                    feat36[tcur++] = 0.0f;
+                    feat36[tcur++] = 0.0f;
+                }
+            }
+        }
+    }
+
+    void extract_spherical_features(const std::vector<float>& raw20, bool use_temporal,
+                                    std::vector<float>& feat36, bool update_stats = false) {
+        extract_spherical_features_raw(raw20, use_temporal, feat36);
+        if (update_stats) update_spherical_scaler(feat36);
+        apply_spherical_scaler(feat36, use_temporal);
+    }
+
+    void extract_spherical_features_const(const std::vector<float>& raw20, bool use_temporal,
+                                          std::vector<float>& feat36) const {
+        extract_spherical_features_raw(raw20, use_temporal, feat36);
+        apply_spherical_scaler(feat36, use_temporal);
+    }
 
     static int idx5d(int i, int j, int k, int l, int m) {
         return ((((i * DIM + j) * DIM + k) * DIM + l) * DIM + m);
@@ -661,19 +904,23 @@ public:
                            const std::string& p_mode = "dodec",
                            const std::string& l_mode = "5d",
                            const std::string& s_rule = "hippo_replay",
+                           bool is_spherical = false,
                            bool is_quiet = false)
         : params(TOTAL_NODES), state(TOTAL_NODES),
           syn_src(TOTAL_NODES), syn_pc(TOTAL_NODES), syn_attr(TOTAL_NODES),
-          dec_w(in_dim * TOTAL_NODES, 0.0f),
-          input_dim(in_dim), output_dim(out_dim), attractor_steps(steps),
+          dec_w((is_spherical ? SPHERICAL_FEAT_DIM : in_dim) * TOTAL_NODES, 0.0f),
+          input_dim(is_spherical ? SPHERICAL_FEAT_DIM : in_dim),
+          output_dim(out_dim), attractor_steps(steps),
           seed(rng_seed), pc_lr(lr), dream_replay_count(dream_replays),
           quiet(is_quiet), poly_mode(p_mode), lattice_mode(l_mode), stream_rule(s_rule),
+          spherical_mode(is_spherical),
           dream_rng(rng_seed ^ 0xA5A5A5A5u) {
         if (poly_mode == "rand3reg") {
             topo = build_random_3regular(seed);
         } else {
             topo = build_true_dodecahedron();
         }
+        build_hop_shells();
 
         // Build lattice adjacency according to --lattice ablation mode
         grid_deg.fill(0);
@@ -792,12 +1039,26 @@ public:
         reset_state();
 
         if (!quiet) {
-            std::cerr << "[Geometric 5D Plastic v3.2] poly=" << poly_mode
+            std::cerr << "[Geometric 5D Plastic v3.2] mode=" << (spherical_mode ? "spherical3d" : "vector")
+                      << ", poly=" << poly_mode
                       << " (20v/" << topo.edge_count << "e/" << topo.face_count << "f)"
                       << ", lattice=" << lattice_mode
-                      << ", in=" << input_dim << ", out=" << output_dim
-                      << ", dream_replay=" << dream_replay_count << "\n";
+                      << ", wire_in=" << (spherical_mode ? 20 : input_dim)
+                      << ", internal_in=" << input_dim << ", out=" << output_dim
+                      << ", stream_rule=" << stream_rule << "\n";
         }
+    }
+
+    int wire_input_dim() const { return spherical_mode ? 20 : input_dim; }
+
+    std::vector<float> get_vertices_flat() const {
+        std::vector<float> out(60);
+        for (int v = 0; v < 20; v++) {
+            out[v * 3 + 0] = static_cast<float>(topo.vertices[v].x);
+            out[v * 3 + 1] = static_cast<float>(topo.vertices[v].y);
+            out[v * 3 + 2] = static_cast<float>(topo.vertices[v].z);
+        }
+        return out;
     }
 
     void reset_state() {
@@ -805,6 +1066,8 @@ public:
             state[i] = NodeState{};
             state[i].phase = params[i].init_phase;
         }
+        prev_sphere.fill(0.0f);
+        has_prev_sphere = false;
     }
 
     void reset_plasticity() {
@@ -815,31 +1078,60 @@ public:
         std::fill(dec_w.begin(), dec_w.end(), 0.0f);
         hippo_ring.clear();
         hippo_write_pos = 0;
+        sph_mean.fill(0.0);
+        sph_m2.fill(0.0);
+        sph_count = 0;
         dream_rng.seed(seed ^ 0xA5A5A5A5u);
     }
 
-    void process(const std::vector<float>& field, uint64_t& basin_fp, std::vector<float>& output) {
-        for (int s = 0; s < attractor_steps; s++) step_driven(state, field);
+    void process(const std::vector<float>& raw_in, uint64_t& basin_fp, std::vector<float>& output) {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features(raw_in, true, feat_buf, true);
+            f = &feat_buf;
+            for (int v = 0; v < 20; v++) prev_sphere[v] = raw_in[v];
+            has_prev_sphere = true;
+        }
+        for (int s = 0; s < attractor_steps; s++) step_driven(state, *f);
         extract_outputs(state, basin_fp, output);
     }
 
-    void probe(const std::vector<float>& field, uint64_t& basin_fp, std::vector<float>& output) const {
+    void probe(const std::vector<float>& raw_in, uint64_t& basin_fp, std::vector<float>& output) const {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features_const(raw_in, true, feat_buf);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch = state;
-        for (int s = 0; s < attractor_steps; s++) step_driven(scratch, field);
+        for (int s = 0; s < attractor_steps; s++) step_driven(scratch, *f);
         extract_outputs(scratch, basin_fp, output);
     }
 
-    void probe_cue(const std::vector<float>& field, uint64_t& basin_fp, std::vector<float>& output) const {
+    void probe_cue(const std::vector<float>& raw_in, uint64_t& basin_fp, std::vector<float>& output) const {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features_const(raw_in, false, feat_buf);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch;
-        encode_cue_state(field, scratch);
+        encode_cue_state(*f, scratch);
         extract_outputs(scratch, basin_fp, output);
     }
 
     // Standard consolidation (rehearsed) or single-pass streaming (gardner / hebb_tf / storkey1 / hippo_replay)
-    float consolidate(const std::vector<float>& field, uint64_t& sparse_fp,
+    float consolidate(const std::vector<float>& raw_in, uint64_t& sparse_fp,
                       std::vector<float>& sparse_out, bool streaming_mode = false) {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features(raw_in, false, feat_buf, true);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch;
-        encode_cue_state(field, scratch);
+        encode_cue_state(*f, scratch);
         float surp_before = compute_surprise(scratch);
 
         update_pc_plasticity(scratch, pc_lr, streaming_mode ? 6 : 8);
@@ -851,20 +1143,19 @@ public:
 
         if (!streaming_mode) {
             update_attr_synapses_only(s, 0.35f, 8);
-            update_decoder_only(s, field, 0.35f, 8);
+            update_decoder_only(s, *f, 0.35f, 8);
         } else if (stream_rule == "hebb_tf") {
             update_attr_hebb_tf(s);
-            update_decoder_only(s, field, 0.75f, 2);
+            update_decoder_only(s, *f, 0.75f, 2);
         } else if (stream_rule == "storkey1") {
             update_attr_storkey1(s);
-            update_decoder_only(s, field, 0.75f, 2);
+            update_decoder_only(s, *f, 0.75f, 2);
         } else if (stream_rule == "hippo_replay") {
-            hippo_record_and_replay(s, field, 6);
+            hippo_record_and_replay(s, *f, 6);
         } else {
-            // Legacy gardner + optional generative dream-replay
             if (dream_replay_count > 0) run_generative_dream_replay(dream_replay_count);
             update_attr_synapses_only(s, 0.45f, 6);
-            update_decoder_only(s, field, 0.50f, 6);
+            update_decoder_only(s, *f, 0.50f, 6);
             if (dream_replay_count > 0) run_generative_dream_replay(std::max(1, dream_replay_count / 2));
         }
 
@@ -876,16 +1167,28 @@ public:
         return surp_before;
     }
 
-    float measure_cue_surprise(const std::vector<float>& field) const {
+    float measure_cue_surprise(const std::vector<float>& raw_in) const {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features_const(raw_in, false, feat_buf);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch;
-        encode_cue_state(field, scratch);
+        encode_cue_state(*f, scratch);
         return compute_surprise(scratch);
     }
 
-    void probe_sparse_cue(const std::vector<float>& field, uint64_t& sparse_fp,
+    void probe_sparse_cue(const std::vector<float>& raw_in, uint64_t& sparse_fp,
                           std::vector<float>& sparse_out, std::vector<float>& recon_in) const {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features_const(raw_in, false, feat_buf);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch;
-        encode_cue_state(field, scratch);
+        encode_cue_state(*f, scratch);
         std::array<float, TOTAL_NODES> z, h_attr;
         std::array<uint8_t, TOTAL_NODES> s;
         normalize_pattern(scratch, z);
@@ -897,11 +1200,17 @@ public:
         decode_sparse_to_input(s, recon_in);
     }
 
-    float recall_attractor(const std::vector<float>& noisy_field, uint64_t& sparse_fp,
+    float recall_attractor(const std::vector<float>& raw_in, uint64_t& sparse_fp,
                            std::vector<float>& sparse_out, std::vector<float>& recon_in,
                            int relax_steps = 8) const {
+        std::vector<float> feat_buf;
+        const std::vector<float>* f = &raw_in;
+        if (spherical_mode) {
+            extract_spherical_features_const(raw_in, false, feat_buf);
+            f = &feat_buf;
+        }
         std::vector<NodeState> scratch;
-        encode_cue_state(noisy_field, scratch);
+        encode_cue_state(*f, scratch);
         std::array<float, TOTAL_NODES> z, h_attr, h_comb;
         std::array<uint8_t, TOTAL_NODES> s;
         normalize_pattern(scratch, z);
@@ -942,6 +1251,12 @@ public:
         for (const auto& bits : hippo_ring) {
             out.write(reinterpret_cast<const char*>(bits.data()), sizeof(uint64_t) * 16);
         }
+        uint8_t has_ps = has_prev_sphere ? 1 : 0;
+        out.write(reinterpret_cast<const char*>(&has_ps), 1);
+        out.write(reinterpret_cast<const char*>(prev_sphere.data()), sizeof(float) * 20);
+        out.write(reinterpret_cast<const char*>(&sph_count), sizeof(uint64_t));
+        out.write(reinterpret_cast<const char*>(sph_mean.data()), sizeof(double) * SPHERICAL_FEAT_DIM);
+        out.write(reinterpret_cast<const char*>(sph_m2.data()), sizeof(double) * SPHERICAL_FEAT_DIM);
         return static_cast<bool>(out);
     }
 
@@ -971,6 +1286,17 @@ public:
                 in.read(reinterpret_cast<char*>(bits.data()), sizeof(uint64_t) * 16);
             }
         }
+        uint8_t has_ps = 0;
+        if (in.read(reinterpret_cast<char*>(&has_ps), 1)) {
+            has_prev_sphere = (has_ps != 0);
+            in.read(reinterpret_cast<char*>(prev_sphere.data()), sizeof(float) * 20);
+            uint64_t sc = 0;
+            if (in.read(reinterpret_cast<char*>(&sc), sizeof(uint64_t))) {
+                sph_count = sc;
+                in.read(reinterpret_cast<char*>(sph_mean.data()), sizeof(double) * SPHERICAL_FEAT_DIM);
+                in.read(reinterpret_cast<char*>(sph_m2.data()), sizeof(double) * SPHERICAL_FEAT_DIM);
+            }
+        }
         return static_cast<bool>(in);
     }
 };
@@ -983,6 +1309,7 @@ int main(int argc, char* argv[]) {
     float lr = 0.85f;
     int dream_replays = 0;
     bool quiet = false;
+    bool spherical_mode = false;
     std::string poly_mode = "dodec";
     std::string lattice_mode = "5d";
     std::string stream_rule = "hippo_replay";
@@ -999,17 +1326,23 @@ int main(int argc, char* argv[]) {
         else if (strcmp(argv[i], "--poly") == 0 && i + 1 < argc) poly_mode = argv[++i];
         else if (strcmp(argv[i], "--lattice") == 0 && i + 1 < argc) lattice_mode = argv[++i];
         else if (strcmp(argv[i], "--stream-rule") == 0 && i + 1 < argc) stream_rule = argv[++i];
+        else if (strcmp(argv[i], "--mode") == 0 && i + 1 < argc) {
+            std::string m = argv[++i];
+            spherical_mode = (m == "spherical3d");
+        }
         else if (strcmp(argv[i], "--quiet") == 0) quiet = true;
     }
 
     Dodec5DPlasticEngineV3 engine(input_dim, output_dim, attractor_steps, seed, lr,
-                                  dream_replays, poly_mode, lattice_mode, stream_rule, quiet);
+                                  dream_replays, poly_mode, lattice_mode, stream_rule,
+                                  spherical_mode, quiet);
     engine.load_state(state_file);
 
     std::cout << "DODEC_5D_PLASTIC_V3_READY\n" << std::flush;
 
+    const int wire_in = engine.wire_input_dim();
     std::string cmd;
-    std::vector<float> field(input_dim);
+    std::vector<float> field(wire_in);
     std::vector<float> output;
     std::vector<float> recon;
 
@@ -1027,7 +1360,7 @@ int main(int argc, char* argv[]) {
 
         if (cmd == "PROCESS" || cmd == "PROBE" || cmd == "PROBE_CUE") {
             std::cin.read(reinterpret_cast<char*>(field.data()),
-                          static_cast<std::streamsize>(input_dim * sizeof(float)));
+                          static_cast<std::streamsize>(wire_in * sizeof(float)));
             if (!std::cin) break;
             uint64_t fp = 0;
             if (cmd == "PROCESS") engine.process(field, fp, output);
@@ -1037,7 +1370,7 @@ int main(int argc, char* argv[]) {
 
         } else if (cmd == "CONSOLIDATE" || cmd == "CONSOLIDATE_STREAM") {
             std::cin.read(reinterpret_cast<char*>(field.data()),
-                          static_cast<std::streamsize>(input_dim * sizeof(float)));
+                          static_cast<std::streamsize>(wire_in * sizeof(float)));
             if (!std::cin) break;
             uint64_t fp = 0;
             float surp = engine.consolidate(field, fp, output, cmd == "CONSOLIDATE_STREAM");
@@ -1046,7 +1379,7 @@ int main(int argc, char* argv[]) {
 
         } else if (cmd == "PROBE_SPARSE") {
             std::cin.read(reinterpret_cast<char*>(field.data()),
-                          static_cast<std::streamsize>(input_dim * sizeof(float)));
+                          static_cast<std::streamsize>(wire_in * sizeof(float)));
             if (!std::cin) break;
             uint64_t fp = 0;
             engine.probe_sparse_cue(field, fp, output, recon);
@@ -1059,7 +1392,7 @@ int main(int argc, char* argv[]) {
 
         } else if (cmd == "RECALL_ATTRACTOR") {
             std::cin.read(reinterpret_cast<char*>(field.data()),
-                          static_cast<std::streamsize>(input_dim * sizeof(float)));
+                          static_cast<std::streamsize>(wire_in * sizeof(float)));
             if (!std::cin) break;
             uint64_t fp = 0;
             float energy = engine.recall_attractor(field, fp, output, recon, 8);
@@ -1073,10 +1406,18 @@ int main(int argc, char* argv[]) {
 
         } else if (cmd == "SURPRISE") {
             std::cin.read(reinterpret_cast<char*>(field.data()),
-                          static_cast<std::streamsize>(input_dim * sizeof(float)));
+                          static_cast<std::streamsize>(wire_in * sizeof(float)));
             if (!std::cin) break;
             float surp = engine.measure_cue_surprise(field);
             std::cout.write(reinterpret_cast<const char*>(&surp), sizeof(float));
+            std::cout.flush();
+
+        } else if (cmd == "GET_VERTICES") {
+            auto verts = engine.get_vertices_flat();
+            uint32_t n_verts = 20;
+            std::cout.write(reinterpret_cast<const char*>(&n_verts), sizeof(uint32_t));
+            std::cout.write(reinterpret_cast<const char*>(verts.data()),
+                            static_cast<std::streamsize>(verts.size() * sizeof(float)));
             std::cout.flush();
 
         } else if (cmd == "RESET") {
