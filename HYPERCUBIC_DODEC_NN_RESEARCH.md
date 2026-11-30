@@ -149,9 +149,46 @@ All 80 mesh nodes (`Q_2 □ D_20`, `c = 10` channels = `800` active activations)
 
 ---
 
-## 4. Actionable Takeaway & Reproduce
+## 4. Cardputer `≤ 1M` Synthesis: Formalizing Real Advantages for `Pip-Cardputer` (ESP32-S3)
 
-- **Keep the structured-wide idea — drop the dodecahedron graph:** If you want to beat `O(N²)` 2D matrices in real models (including pocket-sized edge LMs like `Pip-Cardputer`), **`Monarch` block-factorized matrices** and **`Pure-Hypercube` butterfly layers** delivered real wins on `TinyStories` LM at strictly equal total parameters (`2.2934` / `2.2969` vs `2.3158 BPB`) with `3×` fewer mixer MACs and `15×–125×` compiled C++ speedups — without `Dodec-20`'s diameter-5 mixing bottleneck.
+**Script:** [`benchmark_cardputer_1m_synthesis.py`](./benchmark_cardputer_1m_synthesis.py)
+
+Bringing together every lesson across all studies — **real `Pip` `T5` (`1.60 b/w`) `minGRU + mid-body SWA`**, **Path B `Monarch-T5`**, **Path C fixed global `2×` looping**, **Pillar 1 non-abelian `SU(2)` quaternion parallel-scan recurrence (`max_err = 2.38e-7` vs sequential)**, **Pillar 3 `4D 600-Cell` zero-calibration PTQ**, plus a **2D abelian `Complex-U(1)` steelman control** — we ran a head-to-head `~0.5–0.6M`-parameter showdown at **strictly equal packed body Flash (`~114 KB`)** on real English `TinyStories` (`V=512`, `3` seeds `42, 108, 777` × `240` steps × `B=16 × T=64`) and non-abelian `S₃` 3-cup state tracking (`3` seeds).
+
+### 4.1 Real English `TinyStories` LM Showdown (`~0.6M` Params, Strictly Equal `~114 KB` Packed Flash, 3 Seeds)
+| Model (`d_emb = 128` shared tied head, 3 Seeds `42, 108, 777`) | Tot Params | Body Flash | Flash Rd/tok | RAM | **Val PPL** | **Val BPB (Lower = Better)** | vs `Pip-Base` |
+|---|---:|---:|---:|---|---:|---:|---:|
+| **`A1. Pip-ComplexU1-T5` *(2D Abelian `U(1)` + `minGRU`, `1×` speed!)*** | 601K | **115.3 KB** | **112.5 KB** *(`1.0×`)* | **`O(1)`** | **`7.90 ± 0.07`** | **`1.6698 ± 0.0073` (#1 @ 1×!)** | **`3/3` (`-0.25 PPL`!)** |
+| **`4. Pip-Looped2x-T5` *(Global 2× Loop, `d=144`, `2×` Flash reads)*** | 586K | **111.1 KB** | `208.7 KB` *(`2.0×`)* | **`O(1)`** | **`7.93 ± 0.16`** | **`1.6719 ± 0.0162`** | `2/3` (`-0.22 PPL`) |
+| `A2. Pip-Looped2x-QuatSU2-T5` *(Seeds `42, 108`)* | 577K | **109.6 KB** | `205.7 KB` *(`2.0×`)* | `O(1)` | `7.77 ± 0.18` *(2s)* | `1.6559 ± 0.0184` *(2s)* | `2/2` (`-0.43 PPL`) |
+| **`5. Pip-QuatSU2-T5` *(4D Non-Abelian `SU(2)` + `minGRU`, `1×` speed!)*** | 592K | **113.6 KB** | **110.9 KB** *(`1.0×`)* | **`O(1)`** | **`8.02 ± 0.12`** | **`1.6816 ± 0.0124` (#2 @ 1×!)** | **`3/3` (`-0.13 PPL`!)** |
+| `6. Pip-FP32 Uncompressed Ref` *(smaller 501K body)* | 501K | *(1,748 KB)* | — | `O(1)` | `8.00 ± 0.13` | `1.6801 ± 0.0134` | — |
+| **`2. Pip-Baseline-T5` *(Real `Pip-Cardputer` Production Arch)*** | 603K | 115.8 KB | 113.0 KB *(`1.0×`)* | `O(1)` | **`8.15 ± 0.11`** | **`1.6942 ± 0.0110`** | *(baseline)* |
+| `6c. 600Cell-2I-PTQ` *(Zero-Train PTQ of #6, `10.14 dB`)* | 501K | 116.5 KB | 112.5 KB *(`1.0×`)* | `O(1)` | `8.37 ± 0.17` | `1.7162 ± 0.0163` | `1/3` *(beats Lloyd `3/3`)* |
+| `6b. LloydMax-2b-PTQ` *(Zero-Train PTQ of #6, `9.37 dB`)* | 501K | 112.5 KB | 112.5 KB *(`1.0×`)* | `O(1)` | `8.45 ± 0.15` | `1.7240 ± 0.0145` | `0/3` |
+| `3. Pip-MonarchFFN-Wide-T5` *(`d=160`, `8×20` Monarch FFN)* | 563K | 111.1 KB | 107.7 KB *(`1.0×`)* | `O(1)` | `8.64 ± 0.13` | `1.7415 ± 0.0120` | `0/3` *(fails in T5!)* |
+| `6a. T5-Ternary-PTQ` *(Zero-Train PTQ of #6, `6.77 dB`)* | 501K | 91.0 KB | 91.0 KB | `O(1)` | `9.12 ± 0.14` | `1.7858 ± 0.0125` | `0/3` |
+| `1. Transformer-T5` *(RoPE Full Causal Attn, `L=3, d=128`)* | 598K | 113.5 KB | 111.8 KB | `O(T) KV` | **`10.99 ± 0.15`** | **`1.9368 ± 0.0105`** | `0/3` (`+2.84 PPL`!) |
+
+### 4.2 Non-Abelian `S₃` 3-Cup State-Tracking Stress Test (`T5` Ternary QAT, Trained ONLY on `L=16`, 3 Seeds)
+| Model (`L=2` Pure Recurrence / Attention, No SWA) | `L = 16` All | `L = 64` All |
+|---|---:|---:|
+| `1. Pip minGRU` *(Positive-Real Abelian Diagonal)* | `35.4 ± 0.5%` | `21.4 ± 0.3%` |
+| `2. Pip Monarch-minGRU` *(Positive-Real Abelian)* | `31.9 ± 0.9%` | `20.3 ± 0.1%` |
+| `3. Transformer-RoPE` *(Causal Self-Attention)* | `30.9 ± 0.2%` | `20.2 ± 0.1%` |
+| `4. Pip Quat-SU(2) Hybrid` *(50% 4D Quaternion)* | **`50.5 ± 0.5%`** | `25.9 ± 2.4%` |
+| **`5. Pip Pure-Quat-SU(2)`** *(100% 4D Quaternion)* | **`53.2 ± 1.9%`** | `29.0 ± 4.5%` |
+| **`A1. Pip Pure-Complex-U(1)`** *(100% 2D Complex Phase)* | **`51.0 ± 1.6%`** | **`33.0 ± 5.5%`** |
+
+### 4.3 Key Architectural Findings for `Pip-Cardputer`
+1. **Free-Lunch Upgrade Discovered (`Pip-ComplexU1-T5` & `Pip-QuatSU2-T5`):** `Pip`'s positive-real `minGRU` (`a_t ∈ (0,1), g_t > 0`) cannot perform signed or rotational state transitions. Replacing half of `minGRU` channels with **4D `SU(2)` quaternions** beat `Pip-Baseline-T5` `3/3` seeds (`8.02` vs `8.15 PPL`, smaller Flash, `1.0×` speed) — and our steelman **`2D Complex-U(1)`** control proved even stronger AND simpler (**`7.90 PPL`, `-0.25 PPL` on `3/3` seeds, `1.0×` Flash reads, `0` extra state RAM, `< 0.1 ms/tok` extra ESP32-S3 compute**)!
+2. **`Monarch-FFN` Fails Inside `T5` Ternary QAT:** Unlike FP32 Path B, splitting FFN matrices into small `8×8` and `20×20` ternary blocks suffers severe per-row quantization noise (`8.64` vs `8.15 PPL`, `0/3`). Keep dense FFN rows for `T5`!
+3. **Global `2×` Looping Trades Speed for Quality:** `Pip-Looped2x-T5` (`7.93 PPL`) and `Pip-Looped2x-QuatSU2-T5` (`7.77 PPL`, `7.59` on Seed 42) deliver the lowest perplexity per Flash byte, at `2×` Flash reads/token (`0.5×` tok/s).
+4. **Honest Verdict on Dodec:** The 20-vertex dodecahedron graph offers no advantage in general NNs, **but** investigating its 4D quaternion double cover (`SU(2) / 2I`) led directly to two practical deliverables: **(a)** rotational `U(1)` / `SU(2)` channels for `Pip minGRU` (`-0.25 PPL` free lunch at `1.0×` speed), and **(b)** `4D 600-Cell` zero-calibration `2.00 b/w` PTQ (`10.14 dB`, beats `Lloyd-Max` `3/3` seeds).
+
+---
+
+## 5. Reproduce Every Experiment
 
 ```bash
 # Path A: Local Non-Backprop Centered Equilibrium Propagation (Exp A0-A3)
@@ -165,4 +202,7 @@ python3 benchmark_hyperdodec_pathB_wide_mixer.py --only b1 --lm-seeds 3 --lm-ste
 # Path C: Tiny-Param (~3.0K) Weight-Shared Phantom DEQ Thinking Mesh (Exp C1 Digits, Exp C2 XOR)
 python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only c1 --seeds 3 --epochs 30
 python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only c2 --seeds 3 --epochs 28
+
+# Cardputer <=1M Synthesis: Pip-Baseline vs Transformer vs Monarch-T5 vs Looped2x vs Quat-SU(2) vs Complex-U(1) vs 600-Cell PTQ
+python3 benchmark_cardputer_1m_synthesis.py --only all --seeds 3 --lm-steps 240 --st-steps 260
 ```
