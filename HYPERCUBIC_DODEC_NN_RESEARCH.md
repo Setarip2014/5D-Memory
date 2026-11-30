@@ -188,7 +188,31 @@ Bringing together every lesson across all studies — **real `Pip` `T5` (`1.60 b
 
 ---
 
-## 5. Reproduce Every Experiment
+## 5. Full Dodecahedron CW 2-Complex: Coupling Vertices (`20`) + Edges (`30`) + Faces (`12`) = `62` Cells
+
+**Script:** [`benchmark_dodec_hodge_vef.py`](./benchmark_dodec_hodge_vef.py)
+
+Unlike Paths A–C (which used only the 20 vertices as an undirected 1D graph), we built an exact **Discrete Exterior Calculus / Cellular Hodge Neural Network** carrying coupled states on all three topological dimensions simultaneously — **20 vertices (`0-cochains`)**, **30 oriented edges (`1-cochains`)**, and **12 oriented pentagonal faces (`2-cochains`)** — linked by exact boundary/coboundary operators verified at startup (`V - E + F = 2`, exact `B₁ @ B₂ == 0`, Hodge ranks `19 / 19+11=30 / 11`, and effective vertex-to-vertex diameter shrinking **`5 → 3`** via the 12 pentagonal faces).
+
+Controls at strictly equal parameters included **`Dense-2D`**, **`Monarch`**, **`Vertex-Only Dodec (20V)`**, and a matched **`Random 2-Complex (20V + 30E + 12F)`** also satisfying exact `B₁ @ B₂ == 0` with zero dodecahedral geometry.
+
+### 5.1 Spherical Vector Fields & Chiral Vortices on `S²` (`Exp 1`, 6 Classes, 5 Seeds, `~15.5K` Params) vs. General Tasks (`Exp 2` Digits & `Exp 3` `TinyStories` LM)
+
+| Model (Strictly Equal Params per Benchmark) | **Exp 1A: `S²` Flows + Unseen 3D `SO(3)` Rots** (`~15.5K`, 5s) | Exp 1B: `S²` Flows Fixed Orient (`~15.5K`, 5s) | Exp 2: 8×8 Digits (`~33K`, 5s) | **Exp 3: `TinyStories` LM BPB** (`~69K`, 3s, lower=better) |
+|---|---:|---:|---:|---:|
+| `1. Dense-2D` *(MLP / Narrow FFN)* | `77.83 ± 1.86%` | **`97.33 ± 1.20%`** | `98.11 ± 0.37%` | `2.3158 ± 0.0068` (#5) |
+| `2. Monarch` *(Structured Block)* | — | — | `98.28 ± 0.62%` | `2.2955 ± 0.0248` (#2) |
+| `3. Vertex-Only Dodec (20V)` | `49.83 ± 0.36%` *(curl-blind!)* | `49.67 ± 1.11%` | `98.17 ± 0.74%` | `2.2983 ± 0.0074` (#3) |
+| `4. Random 2-Complex Hodge (20V+30E+12F)` | `65.29 ± 0.90%` | `91.63 ± 2.04%` | `98.33 ± 0.30%` | **`2.2941 ± 0.0027` (#1!)** |
+| **`5. Dodec Hodge-VEF (20V+30E+12F)`** | **`91.83 ± 1.17%` (#1!)** | `94.17 ± 0.83%` | `98.44 ± 0.45%` *(tie)* | `2.3048 ± 0.0060` (#4, `0/3` vs Rand) |
+
+**Honest Verdict on `20V + 30E + 12F` Hodge-VEF:**
+- **Massive genuine win on `S²` vector fields & chiral vortices (`Exp 1A`):** Coupling all three dimensions (`V + E + F`) produces a **`+42.0%` leap** over vertex-only Dodec (`91.83%` vs `49.83%`), **`+26.5%`** over the exact-`B₁B₂=0` `Random 2-Complex` (`65.29%`), and **`+14.0%`** over `Dense-2D MLP` (`77.83%`) under unseen 3D `SO(3)` rotations — because oriented pentagonal curls (`B₂ᵀ x₁`) natively distinguish CW vs. CCW vortices and preserve icosahedral rotational equivariance.
+- **No advantage on general non-spherical data (`Exp 2` & `Exp 3`):** On 8×8 Digits all 5 models tie within `0.33%`, and on real English `TinyStories` LM **`Random 2-Complex Hodge` (`2.2941 BPB`) beats `Dodec Hodge-VEF` (`2.3048 BPB`) on `3/3` seeds** at 100% identical parameter count (`69,960`) because non-local random cycle faces mix more globally than local 5-edge pentagons.
+
+---
+
+## 6. Reproduce Every Experiment
 
 ```bash
 # Path A: Local Non-Backprop Centered Equilibrium Propagation (Exp A0-A3)
@@ -205,4 +229,7 @@ python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only c2 --seeds 3 --epochs
 
 # Cardputer <=1M Synthesis: Pip-Baseline vs Transformer vs Monarch-T5 vs Looped2x vs Quat-SU(2) vs Complex-U(1) vs 600-Cell PTQ
 python3 benchmark_cardputer_1m_synthesis.py --only all --seeds 3 --lm-steps 240 --st-steps 260
+
+# Full 20V + 30E + 12F (62-Cell) Hodge-VEF Dodecahedron CW 2-Complex Benchmark
+python3 benchmark_dodec_hodge_vef.py --only all --seeds 5 --lm-seeds 3
 ```

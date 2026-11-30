@@ -58,6 +58,7 @@ See **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** f
   - **Path C (`~3.0K`-param Weight-Shared Phantom DEQ Thinking Mesh):** `Dense-2D MLP` (`97.7%` Digits / `80.0%` Distant XOR) crushed all weight-shared DEQ meshes (`60.2%–70.7%` Digits / `6.3%–12.6%` XOR), including the `A₅` chiral cyclic variant (`59.5%` / `7.9%`).
 
 - **Cardputer `≤ 1M` Synthesis (`~0.6M` Params, Equal `~114 KB` Flash, 3 Seeds — Real Win Found!):** Replacing half of `Pip`'s positive-real `minGRU` channels with rotational recurrence beat `Pip-Baseline-T5` (`8.15 PPL`) `3/3` seeds at `1.0×` Flash speed and `O(1)` RAM — **`Pip-QuatSU2-T5` (`8.02 PPL`, `-0.13`)** and the even simpler **`Pip-ComplexU1-T5` (`7.90 PPL`, `-0.25 PPL`, `0` extra RAM, `< 0.1 ms/tok` ESP32-S3 overhead!)**, while `Transformer-T5` trailed at `10.99 PPL` and `Monarch-FFN` degraded inside `T5` ternary QAT (`8.64 PPL`).
+- **Full `20V + 30E + 12F` (`62`-Cell) Hodge-VEF CW 2-Complex (`B₁ @ B₂ == 0`, Diam `5 → 3`):** Coupling vertices, oriented edges, and oriented pentagonal faces delivers a **massive genuine win on spherical vector-field & CW/CCW chiral vortex flows under unseen 3D `SO(3)` rotations** (**`91.83%`** vs `77.83%` `Dense-2D`, `65.29%` `Random 2-Complex`, and `49.83%` `Vertex-Only Dodec`, 5 seeds), **but** on non-spherical `TinyStories` LM it still loses `0/3` seeds to the matched `Random 2-Complex` (`2.3048` vs `2.2941 BPB`).
 
 ---
 
@@ -91,11 +92,12 @@ python3 benchmark_pillar3_600cell_vq.py
 python3 benchmark_pillar3b_llm_2bit_600cell.py
 python3 benchmark_pillar3c_pip_mingru_600cell.py
 
-# 7. Reproduce the Hypercubic Dodec NN 3-Path Investigation & Cardputer <=1M Synthesis
+# 7. Reproduce the Hypercubic Dodec NN 3-Path Investigation, Cardputer <=1M Synthesis & 62-Cell Hodge-VEF
 python3 benchmark_hyperdodec_pathA_eqprop.py --only all --seeds 5 --epochs 25
 python3 benchmark_hyperdodec_pathB_wide_mixer.py --only all --lm-seeds 3 --lm-steps 200 --b2-seeds 4
 python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only all --seeds 3 --epochs 30
 python3 benchmark_cardputer_1m_synthesis.py --only all --seeds 3 --lm-steps 240 --st-steps 260
+python3 benchmark_dodec_hodge_vef.py --only all --seeds 5 --lm-seeds 3
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -115,7 +117,7 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
-- **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** — **Hypercubic Dodec NN (`Q_k □ D_20`) 3-path investigation + Cardputer `≤ 1M` synthesis** testing local non-backprop Centered Equilibrium Propagation (Path A), ultra-wide `O(N log N)` structured mixers (Path B), `~3K`-param Phantom DEQ thinking meshes (Path C), and `~0.6M` equal-Flash `Pip-Cardputer` `T5` upgrades (`Pip-ComplexU1-T5`, `Pip-QuatSU2-T5`, `Pip-Looped2x-T5`, `Monarch-T5`, `600-Cell PTQ`).
+- **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** — **Hypercubic Dodec NN (`Q_k □ D_20`) 3-path investigation + Cardputer `≤ 1M` synthesis + `20V+30E+12F` Hodge-VEF CW 2-Complex** testing Equilibrium Propagation (Path A), ultra-wide `O(N log N)` structured mixers (Path B), Phantom DEQ thinking meshes (Path C), `~0.6M` equal-Flash `Pip-Cardputer` `T5` upgrades (`Pip-ComplexU1-T5`, `Pip-QuatSU2-T5`), and full `62`-cell spherical Hodge-VEF flows vs. general LM.
 - **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up & Round-2 adversarial verification report** covering 10-seed `Dodec-600Cell-SSM` vs `GenericDiscreteFSA` / converged `LSTM` / `S_5`, odd-parity Wigner-3j `B(2,3,4)` chirality correction + full end-to-end C++ timing, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + portable scalar C kernel benchmarks.
 - **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), all 6 peer-review steelman controls (§4.11), and the preregistered 20-set 3D layout settlement (§4.12).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
@@ -123,6 +125,7 @@ python3 hypercortex_memory.py \
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
+- **[`benchmark_dodec_hodge_vef.py`](./benchmark_dodec_hodge_vef.py)** — Full `20V + 30E + 12F` (`62`-cell, exact `B₁ @ B₂ == 0`) Cellular/Hodge Dodecahedron NN benchmark on spherical vector-field vortices, 8×8 Digits, and `TinyStories` LM.
 - **[`benchmark_cardputer_1m_synthesis.py`](./benchmark_cardputer_1m_synthesis.py)** — Cardputer `≤ 1M` (`~114 KB` Flash) synthesis benchmark comparing `Pip-Baseline-T5`, `Transformer-T5`, `Pip-MonarchFFN-Wide-T5`, `Pip-Looped2x-T5`, `Pip-QuatSU2-T5`, `Pip-ComplexU1-T5`, and `4D 600-Cell` PTQ.
 - **[`benchmark_hyperdodec_pathA_eqprop.py`](./benchmark_hyperdodec_pathA_eqprop.py)**, **[`benchmark_hyperdodec_pathB_wide_mixer.py`](./benchmark_hyperdodec_pathB_wide_mixer.py)**, **[`benchmark_hyperdodec_pathC_thinking_mesh.py`](./benchmark_hyperdodec_pathC_thinking_mesh.py)** — Hypercubic Dodec NN 3-path benchmark suites (Paths A, B, and C).
 - **[`benchmark_pillar1_a5_ssm.py`](./benchmark_pillar1_a5_ssm.py)**, **[`benchmark_pillar1_quat_600cell_ssm.py`](./benchmark_pillar1_quat_600cell_ssm.py)**, **[`benchmark_pillar1_5cube_ssm.py`](./benchmark_pillar1_5cube_ssm.py)**, **[`benchmark_pillar1d_decisive_10seed.py`](./benchmark_pillar1d_decisive_10seed.py)** — Pillar 1 non-abelian $A_5$ / 600-cell / 5-cube SSM benchmarks & 10-seed `GenericFSA` / converged `LSTM` / compositional holdout / $S_5$ verification.
