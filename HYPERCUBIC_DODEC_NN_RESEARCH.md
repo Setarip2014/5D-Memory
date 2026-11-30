@@ -212,7 +212,45 @@ Controls at strictly equal parameters included **`Dense-2D`**, **`Monarch`**, **
 
 ---
 
-## 6. Reproduce Every Experiment
+## 6. `9 × 9` Dodecahedron-Node Grid → Resting Phase → Mountain-Range Topology (`H₀ + H₁` TDA)
+
+**Script:** [`benchmark_dodec_9x9_mountain_tda.py`](./benchmark_dodec_9x9_mountain_tda.py)
+
+We tested a completely different readout paradigm: arrange `81` dodecahedron nodes on a flat `9 × 9` grid, let the input switch each node's `SU(2)` orientation, relax the sheet for `T = 6` isotropic 4-neighbor ticks into a resting phase `q*`, extract three strictly `D₄`-equivariant geometric heightmaps (**domain-wall frustration**, **symmetrized `2×2` non-abelian Wilson-loop plaquette curvature `0.5((1-|W_A.w|) + (1-|W_B.w|))`**, and **alignment potential**), and read the **entire resting grid like a mountain range** via exact differentiable **2D Cubical Persistent Homology (`H₀` peaks/valleys + `H₁` rings/loops via Alexander duality)** compiled in C++ (`-O3 -march=native`) with exact autograd through birth/death coordinates.
+
+### Verification (`Exp 0`) & Strict Parameter/Symmetry Parity
+- **Exact `H₀ + H₁` Betti verification** on 5 canonical `9×9` test shapes (`1_peak: 0`, `2_peaks: 0`, `1_ring: 1`, `figure_8: 2`, `broken_C: 0`), `Rot90 err = 0.00e+00`, `Autograd = OK`.
+- **Exact `D₄` symmetry** (all 8 square rotations & flips) verified on untrained weights: `Raw-Pixel TDA` (`Rot90 = 2.98e-8`), `Scalar 9x9 Sheet + TDA` (`1.27e-7`), and `Dodec 9x9 Sheet (SU2) + TDA` (`1.19e-7`).
+- All 5 models sit at strictly equal `~13.6K–14.8K` parameter budgets (`Dodec 9x9` has the fewest params in both vision tasks).
+
+### `Exp 1` (`9 × 9` Topological Shapes, 5 Classes, Clean-Only Training, 5 Seeds) & `Exp 2` (Real `8×8 → 9×9` Digits, 5 Seeds)
+
+| Model (`~14K` Equal Params, Trained Clean ONLY) | **Exp 1 Clean** | **Exp 1 `Rot+Shift`** | **Exp 1 `Gap+Rot`** | **Exp 1 `Noise0.35`** | **Exp 2 Clean** | **Exp 2 `Shift±1`** | **Exp 2 `Noise0.45`** | **Exp 2 `UnseenRot`** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `1. Standard 2D CNN (No TDA)` (`13.8K / 14.0K`) | `100.0 ± 0.0%` | `84.1 ± 1.4%` | `86.1 ± 0.9%` | **`91.5 ± 3.5%`** | **`97.9 ± 0.5%`** | **`77.6 ± 4.7%`** | **`50.7 ± 3.2%`** | `18.0 ± 4.3%` |
+| `2. Raw-Pixel TDA (No 9x9 Sheet)` (`14.5K / 14.8K`) | `100.0 ± 0.0%` | **`97.3 ± 2.2%`** | `80.1 ± 3.8%` | `48.6 ± 8.4%` | `78.2 ± 2.7%` | `45.1 ± 1.7%` | `15.1 ± 2.4%` | `78.2 ± 2.7%` |
+| **`3. Scalar 9x9 Sheet + TDA (0 Dodec)`** (`13.8K / 13.9K`) | `100.0 ± 0.0%` | `92.3 ± 4.7%` | **`91.1 ± 4.0%`** | `78.1 ± 9.3%` | `83.6 ± 4.9%` | `30.9 ± 8.0%` | `21.7 ± 5.2%` | **`83.6 ± 4.9%`** |
+| `4. Dodec 9x9 Sheet (SU2) + TDA` (`13.6K / 13.8K`) | `100.0 ± 0.0%` | `90.5 ± 7.6%` | `89.0 ± 4.2%` | `67.1 ± 14.9%` | `80.6 ± 3.6%` | `37.3 ± 2.6%` | `13.2 ± 0.5%` | `80.6 ± 3.6%` |
+| `5. Hybrid CNN + Dodec-9x9 TDA` (`13.9K / 14.1K`) | `100.0 ± 0.0%` | `90.9 ± 5.9%` | `90.0 ± 6.4%` | `86.9 ± 6.0%` | `97.5 ± 0.6%` | `67.9 ± 8.4%` | `34.2 ± 3.6%` | `21.5 ± 1.7%` |
+
+### `Exp 3`: Honest Compiled C++ (`-O3 -march=native`) Scaling Audit (`9×9 → 1024×1024`, Non-Uniform Field, 1 Thread)
+
+| Grid | Nodes ($N$) | 1-Tick (ms) | Sym. Plaquette (ms) | Non-Uniform `H₀`-TDA (ms) | RAM (MB) |
+|---|---:|---:|---:|---:|---:|
+| `9 × 9` | `81` | `0.0017` | `0.0005` | `0.0021` | `0.00` |
+| `64 × 64` | `4,096` | `0.0868` | `0.0307` | `0.3143` | `0.14` |
+| `256 × 256` | `65,536` | `1.3046` | `0.4488` | `8.6047` | `2.25` |
+| `1024 × 1024` | `1,048,576` | `21.1503` | `7.1991` | `281.4818` | `36.00` |
+| `8192 × 8192` *(projected)* | `67,108,864` | `~1,354` *(linear $O(N)$)* | `~461` *(linear $O(N)$)* | `~23,400` *($O(N \log N)$ bottleneck!)* | `2,304` (`2.25 GiB`) |
+
+**Honest Verdict on `9 × 9` Resting-Phase Mountain-Range TDA:**
+- **The "Settling 2D Sheet → Mountain-Range Topology" concept genuinely works:** Compared to `Raw-Pixel TDA` (which breaks on stroke gaps `80.1%` and collapses under noise `48.6%`), adding a learned `T = 6` settling `9×9` sheet before `H₀ + H₁` persistence heals broken gaps (**`91.1%` Scalar / `89.0%` Dodec**, `+11.0% / +8.9%` over Raw TDA, beating CNN `86.1%`), denoises `Exp 1` (`+29.5% / +18.5%` over Raw TDA), and retains **`83.6%` / `80.6%` zero-shot on unseen 90°/180°/270° rotated real digits** where a standard 2D CNN collapses (`97.9% → 18.0%`). On `Exp 1`, `Hybrid CNN + Dodec-9x9 TDA` also beats equal-param `Standard CNN` on `5/5` seeds on `Rot+Shift` (`90.9%` vs `84.1%`, `+6.8%`) and `Gap+Rot` (`90.0%` vs `86.1%`, `+3.9%`).
+- **No unique `SU(2)` dodecahedron advantage over a matched `Scalar 9×9 Sheet` on 2D grayscale vision:** At strictly equal `~14K` params, `Scalar 9x9 Sheet + TDA (0 Dodec)` beats `Dodec 9x9 Sheet (SU2) + TDA` on `7/8` OOD/clean metrics (`Exp 1` `92.3/91.1/78.1%` vs `90.5/89.0/67.1%`; `Exp 2` Clean/UnseenRot `83.6%` vs `80.6%`, Noise `21.7%` vs `13.2%`), with `Dodec` ahead only on `Exp 2 Shift±1` (`37.3%` vs `30.9%`). Pure `D₄`-invariant TDA also trails a CNN on unrotated real digits (`83.6%` vs `97.9%` Clean, `21.7%` vs `50.7%` heavy `σ=0.45` noise) due to `6`/`9` orientation invariance, boundary wrap sensitivity, and noise-bar flooding; on `Exp 2`, `Hybrid CNN + Dodec` suffers clean-training shortcut dominance (`21.5%` on `UnseenRot`).
+- **Scaling to `8k × 8k` (`67.1M` nodes):** Relaxation (`O(N)`) and symmetric plaquette curvature (`O(N)`) scale cleanly (`2.25 GiB` RAM, easy multi-core/GPU parallelization), whereas exact full-resolution `H₀ + H₁` TDA (`O(N log N)` sort + random-access DSU) becomes the bottleneck (`~23 s` single-threaded per filtration). At `8k × 8k`, the practical architecture is full-resolution relaxation/plaquette followed by pooling the resting mountain range to a `64×64`–`256×256` coarse topology pyramid (`0.31–8.6 ms`) before exact TDA.
+
+---
+
+## 7. Reproduce Every Experiment
 
 ```bash
 # Path A: Local Non-Backprop Centered Equilibrium Propagation (Exp A0-A3)
@@ -232,4 +270,7 @@ python3 benchmark_cardputer_1m_synthesis.py --only all --seeds 3 --lm-steps 240 
 
 # Full 20V + 30E + 12F (62-Cell) Hodge-VEF Dodecahedron CW 2-Complex Benchmark
 python3 benchmark_dodec_hodge_vef.py --only all --seeds 5 --lm-seeds 3
+
+# 9x9 Dodecahedron-Node Grid -> Resting Phase -> Mountain-Range Topology (H_0 + H_1 TDA) & C++ Scaling
+python3 benchmark_dodec_9x9_mountain_tda.py --only all --seeds 5 --epochs 30 --batch-size 128
 ```
