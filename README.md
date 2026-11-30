@@ -30,19 +30,19 @@ We explicitly report what *failed* stronger equal-RAM / equal-byte / nonlinear c
 
 ---
 
-## Where Dodecahedron Math *Actually* Wins: Exploiting $I \cong A_5$ & the 4D 600-Cell ($2I$)
+## Dodecahedron Group ($I \cong A_5$) & 4D 600-Cell ($2I$) Follow-Up + Round-2 Peer-Review Verification
 
-See **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** for the complete 3-pillar follow-up investigation once we stopped using the dodecahedron as a random reservoir / static point cloud and actually exploited its exact 60-element rotation group $I \cong A_5$, its 5 inscribed cubes, its dual compound (`IcosaDodec-32`), and its 120-vertex 4D quaternion double cover (the **600-cell**, $2I \subset S^3$):
+See **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** for both Round-1 exploration and **Round-2 adversarial peer-review verification** across all three pillars — documenting exact retractions, narrowings, and the narrow regimes where dodecahedral group math genuinely holds up:
 
-1. **Pillar 1 — Non-Abelian Dodecahedral State-Space Layers (`Dodec-600Cell-SSM` & `Dodec-5Cube-SSM`):**
-   - Trained strictly on short sequences ($L \le 16$) with opaque random tokens:
-     - **Canonical 60-State $A_5$ Word Problem (3 seeds):** `12.7K` `Dodec-600Cell-SSM` hits **`100.0%` at $L=10,000$ & $L=50,000$** (`3,125×` OOD) and **`100.0%` under `+0.5% / +2.0%` weight quantization noise** (`600Err=1.13°`), vs. `RoPE-Transformer` (`1.5%`), Mamba-style `Diag-SSM` (`1.8%`), `GRU` (`1.9%`), `Cayley-SO(5)` (`2.0%`), and continuous `Quat-SU(2)` (`67.6%` clean / **`3.2%`** under `0.5%` noise).
-     - **5-Cup Swap-and-Cycle + 50% Opaque Distractors (3 seeds):** **`405`-param** `Dodec-5Cube-SSM` (**155× smaller than `GRU`**) hits **`100.0%` at $L=10,000$** (`100.0%` under `+0.5% / +2.0%` noise, `frobErr=0.011`), vs. continuous `Exp-SO(5)` (`18.5%`).
-     - **Self-Diagnosing Boundaries:** On non-$A_5$ tasks ($Z_7$, $7 \nmid 60$), snap residuals jump `70×–120×` (`600Err=19.5°`, `frobErr=0.74–1.32`), automatically flagging incompatibility.
-2. **Pillar 2 — `IcosaDodec-32` Sobolev 9-Design & `1.08 µs` Zero-Trig 3D Pose/Chirality Alignment:**
-   - Plugging `Dodec-20`'s 12 pentagonal holes with the 12 dual icosahedron vertices yields **`IcosaDodec-32`**, which equals **Coulomb-optimal `Thomson-32` to `9.44e-16`**, forms an **exact Spherical 9-Design** (`8.88e-16` $L=0..4$ orthonormality with Sobolev weights `27/840` & `25/840`), and retains **60 exact integer permutations** (`1.08 µs`, `1.9 KB` LUT — **`7.9×` faster & `129×` smaller RAM** than dense interpolation), driving 2-stage Gauss-Newton to **`94.2%` 3D chirality discrimination** (vs `49.95%` blind for `SH`/AngleBins) and **`5.41°` median 3D pose error** under hardware noise.
-3. **Pillar 3 — 4D 600-Cell (`2I`) Full-256 `uint8_t` Fixed-Rate `2.00 b/w` Polytope Quantizer:**
-   - Packing `16` inner tesseract + `120` mid 600-cell + `120` outer 600-cell = **exact `256` codewords (`1 uint8 / 4 weights`, `4 KB` universal L1 LUT, ZERO training/calibration)** achieves **`10.08 dB`** on isotropic 384D vectors (within `0.08 dB` of trained k-Means PQ-4D `10.16 dB`) and **#1 raw Weight SQNR (`10.08 dB`) across all 36 Linear layers (`10.62M` weights) of real `all-MiniLM-L6-v2`**, beating optimal 1D Lloyd-Max (`9.32 dB`, `+0.76 dB`) and edging fixed-rate 16-bit 8D `E8` (`10.03 dB`) with a **450× smaller codebook** (while 8D `E8` slightly leads downstream embedding cosine `0.605–0.613` vs `0.598`).
+1. **Pillar 1 — Non-Abelian Dodecahedral SSMs (`10 Seeds`, Strict Zero-Leakage Freeze):**
+   - **Narrowed vs. Generic Discrete Learners:** Under full-coverage data (`N_train = 25,000`, 10 seeds), a steelman **`GenericDiscrete-60 FSA`** (`43.3K`, **zero group prior**) ties `Dodec-600Cell-SSM` (`12.7K`) at **`100.0% (10/10)` at $L=10,000$** and `+2.0%` noise (both beating a genuinely converged **`LSTM-224H`** `100.0% → 19.0%` and continuous `Quat-SU(2)` `74.9% / 10.3%` noisy). On 5-cup tasks (`K=5`), `GenericDiscrete-5` (`405` params) matches `Dodec-5Cube` (`10/10`) on $A_5$ and **crushes it `10/10` vs `0/10`** on single-swap $S_5$ (`20.0%` chance, flagged via `frobErr: 0.094 → 0.413`).
+   - **What Genuinely Survives:** **Compositional unseen-transition generalization** — when 25% (`180/720`) of `(token, state)` transitions are strictly held out from training, BOTH `EmpiricalFSA-60` and `GenericFSA-60` collapse to **`1.7%` (`0/10`)** at $L=10,000$, while `Dodec-600Cell-SSM` (`48` transition params/head) extrapolates zero-shot to **`100.0%` on `8/10` seeds** (`80.3%`) with **`10/10` pre-test self-diagnosis** (`3.1°–7.7°` solved vs `18.2°–19.6°` unconverged).
+2. **Pillar 2 — `IcosaDodec-32` (`== Thomson-32`) Sobolev 9-Design & Chirality Retraction:**
+   - **Chirality Claim Retracted:** Spherical harmonic bispectra are **NOT** blind to chirality in general — odd-parity Wigner-3j invariants on the same 9-design starting at `Im B(2,3,4)` (`82.9%` ideal / `67.2%` phys in `1.06 µs`) and the full $L \le 4$ odd bank (`B(2,3,4)` + 41 odd trispectra) achieve **`99.87%` ideal / `95.71%` physical in `4.11 µs`**, **beating** `2-Stage I-60 LUT + Top-2 GN` (`95.92%` / `93.24%`, `19/20` phys sets, `t=+5.65`, **`265.8×` faster**!).
+   - **Full End-to-End C++ Timing:** Stage-2 Gauss-Newton (`272.0 µs`) dominates `99.2%–99.6%` of total runtime (`274 µs` 1v1 / `1,092 µs` pair), cutting total speedup over `Dense-60 + GN` to `1.13× / 1.07×` (leaving only a `1.9 KB` vs `246 KB` MCU memory niche when explicit 3D pose recovery `5.47°` is needed).
+3. **Pillar 3 — 4D 600-Cell (`2I`) `2.00 b/w` Quantizer vs. `Pip-Cardputer` Real Ternary `minGRU`:**
+   - **Falsified for QAT From Scratch (`Pip-Cardputer`):** At strictly equal Flash bytes on `TinyStories` (`Pip minGRU + SWA`, 3 seeds), **`Pip T5` ternary (`1.60 b/w`, `+25%` params: `1.6079–1.6139 BPB`) and `1D Lloyd-Max Int2` (`1.6115–1.6117 BPB`) BEAT `4D 600-Cell (2I)` (`1.6165–1.6237 BPB`, `0/3` wins)**; `Pip T5` QAT (`PPL 6.90–6.95`) also beats all 2-bit PTQ methods (`PPL 7.70–7.96`).
+   - **What Genuinely Survives (Zero-Calibration PTQ Niche):** On converged FP32 `Pip minGRU` weights (and 36-layer `all-MiniLM-L6-v2` weights), `4D 600-Cell Full-256` (`2.00 b/w`, 0-train) hits **`10.12 dB` (`PPL 7.73`)**, beating `Lloyd-Max` (`9.37 dB`, `PPL 7.96`) and `T5` (`5.84 dB`, `PPL 11.87`), matching `1.8 MB` fixed-16b `E8` (`PPL 7.70`) with **zero runtime codebook reads** and **`1.04×` portable scalar C (`-O2`, NO `pshufb`) throughput parity with `Pip T5`** (`5.01` vs `5.23 ms/tok`, saving `8 KB` SRAM at full `Pip v15c` `7.0 MB` scale).
 
 ---
 
@@ -65,13 +65,16 @@ make bench
 python3 benchmark_claude_steelman_controls.py
 python3 benchmark_3d_dodec_vs_thomson.py
 
-# 6. Reproduce the 3-Pillar Dodecahedral Group (I = A5) & 4D 600-Cell (2I) research (requires torch/numpy/sentence-transformers)
+# 6. Reproduce the 3-Pillar Dodecahedral Group (I = A5) & 4D 600-Cell (2I) research + Round-2 verifications
 python3 benchmark_pillar1_quat_600cell_ssm.py
 python3 benchmark_pillar1_5cube_ssm.py
+python3 benchmark_pillar1d_decisive_10seed.py --exp all
 python3 benchmark_pillar2_i60_matching.py
 python3 benchmark_pillar2b_9design_and_pose.py
+python3 benchmark_pillar2c_chiral_wigner3j.py
 python3 benchmark_pillar3_600cell_vq.py
 python3 benchmark_pillar3b_llm_2bit_600cell.py
+python3 benchmark_pillar3c_pip_mingru_600cell.py
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -91,16 +94,16 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
-- **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up report** exploiting $I \cong A_5$, the 5 inscribed cubes, `IcosaDodec-32` Sobolev 9-Design, and the 4D 600-cell ($2I$) across non-abelian SSMs (`L=50,000`), `1.08 µs` 3D chirality/pose alignment, and real `2.00 b/w` Transformer quantization.
+- **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up & Round-2 adversarial verification report** covering 10-seed `Dodec-600Cell-SSM` vs `GenericDiscreteFSA` / converged `LSTM` / `S_5`, odd-parity Wigner-3j `B(2,3,4)` chirality correction + full end-to-end C++ timing, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + portable scalar C kernel benchmarks.
 - **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), all 6 peer-review steelman controls (§4.11), and the preregistered 20-set 3D layout settlement (§4.12).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
 - **[`Dodec_5d_geometric_server_v3.cpp`](./Dodec_5d_geometric_server_v3.cpp)** — Final `v3.2` C++17 SIMD engine (including native `--mode spherical3d`).
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
-- **[`benchmark_pillar1_a5_ssm.py`](./benchmark_pillar1_a5_ssm.py)**, **[`benchmark_pillar1_quat_600cell_ssm.py`](./benchmark_pillar1_quat_600cell_ssm.py)**, **[`benchmark_pillar1_5cube_ssm.py`](./benchmark_pillar1_5cube_ssm.py)** — Pillar 1 non-abelian $A_5$ / 600-cell / 5-inscribed-cube SSM benchmarks (`L <= 16 → L = 10,000`).
-- **[`benchmark_pillar2_i60_matching.py`](./benchmark_pillar2_i60_matching.py)** & **[`benchmark_pillar2b_9design_and_pose.py`](./benchmark_pillar2b_9design_and_pose.py)** — Pillar 2 zero-trig `I-60` alignment, `IcosaDodec-32` Sobolev 9-design, 3D chirality, and C++ microsecond benchmarks.
-- **[`benchmark_pillar3_600cell_vq.py`](./benchmark_pillar3_600cell_vq.py)** & **[`benchmark_pillar3b_llm_2bit_600cell.py`](./benchmark_pillar3b_llm_2bit_600cell.py)** — Pillar 3 4D 600-cell (`2I`) fixed-rate `2.00 b/w` polytope vector quantizer and real `all-MiniLM-L6-v2` 36-layer weight quantization benchmarks.
+- **[`benchmark_pillar1_a5_ssm.py`](./benchmark_pillar1_a5_ssm.py)**, **[`benchmark_pillar1_quat_600cell_ssm.py`](./benchmark_pillar1_quat_600cell_ssm.py)**, **[`benchmark_pillar1_5cube_ssm.py`](./benchmark_pillar1_5cube_ssm.py)**, **[`benchmark_pillar1d_decisive_10seed.py`](./benchmark_pillar1d_decisive_10seed.py)** — Pillar 1 non-abelian $A_5$ / 600-cell / 5-cube SSM benchmarks & 10-seed `GenericFSA` / converged `LSTM` / compositional holdout / $S_5$ verification.
+- **[`benchmark_pillar2_i60_matching.py`](./benchmark_pillar2_i60_matching.py)**, **[`benchmark_pillar2b_9design_and_pose.py`](./benchmark_pillar2b_9design_and_pose.py)**, **[`benchmark_pillar2c_chiral_wigner3j.py`](./benchmark_pillar2c_chiral_wigner3j.py)** — Pillar 2 `IcosaDodec-32` (`== Thomson-32`) Sobolev 9-design, exact odd-parity Wigner-3j `(2,3,4)` chiral bank, and full end-to-end C++ timing benchmarks.
+- **[`benchmark_pillar3_600cell_vq.py`](./benchmark_pillar3_600cell_vq.py)**, **[`benchmark_pillar3b_llm_2bit_600cell.py`](./benchmark_pillar3b_llm_2bit_600cell.py)**, **[`benchmark_pillar3c_pip_mingru_600cell.py`](./benchmark_pillar3c_pip_mingru_600cell.py)** — Pillar 3 4D 600-cell (`2I`) fixed-rate `2.00 b/w` quantizer, real `all-MiniLM-L6-v2` PTQ, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + ESP32-S3-realistic portable scalar C benchmarks.
 - **[`benchmark_claude_steelman_controls.py`](./benchmark_claude_steelman_controls.py)** & **[`benchmark_3d_dodec_vs_thomson.py`](./benchmark_3d_dodec_vs_thomson.py)** — All 6 independent peer-review steelman controls and the preregistered 20-set (`150,000` probe) 3D layout settlement.
 - **[`basin_former_1m.py`](./basin_former_1m.py)** & **[`benchmark_basin_vs_transformer_1m.py`](./benchmark_basin_vs_transformer_1m.py)** — ~1M-parameter Basin-conditioned Causal Transformer prototype and 5-way `all-MiniLM-L6-v2` comparison against `Standard-Transformer-1M` and `MiniLM-LinearEMA-1M`.
 - **[`benchmark_3d_spherical_dodec.py`](./benchmark_3d_spherical_dodec.py)**, **[`benchmark_context_memory.py`](./benchmark_context_memory.py)**, **[`benchmark_v3_research.py`](./benchmark_v3_research.py)**, **[`benchmark_ablations_and_scaling.py`](./benchmark_ablations_and_scaling.py)** — Reproducible zero-dependency benchmark suites.
