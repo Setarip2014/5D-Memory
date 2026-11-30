@@ -46,6 +46,19 @@ See **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** for both Round-1 
 
 ---
 
+## Hypercubic Dodec Neural Networks (`Q_k □ D_20`) — 3-Path Investigation
+
+See **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** for our direct head-to-head test of replacing `O(N²)` 2D matrices with Hypercubic-Dodec NNs across three distinct paradigms (strictly equal total parameters vs. `Dense-2D`, `2D-Grid`, `Pure-Hypercube`, `Monarch`, and `Hypercube × Random-3-Regular-20`):
+
+- **What Worked (Wide `O(N log N)` / Structured Mixing vs. Narrow `N × N` Dense):**
+  - **Path A (100% Local Non-Backprop Centered EP, 5 seeds):** Wider sparse meshes (`N=160`) beat narrow `Dense-2D` (`N=101`) `5/5` seeds (`98.5%` vs `97.2%` damped, `98.6%` vs `96.7%` undamped — within `0.3%` of Backprop `98.8%` with zero backprop!).
+  - **Path B (`TinyStories` Causal LM & Compiled C++ `-O3`):** **`Monarch (8×20, d=160)` (`2.2934 BPB`)** and **`Pure-Hypercube Q_7 (d=128)` (`2.2969 BPB`)** beat narrow `Dense-2D (d=62)` (`2.3158 BPB`) on `3/3` seeds at equal `~68.7K` params (`3×` fewer mixer MACs), and compiled C++ `O(N log N)` mixing achieves real **`15.2×` (`N=320`) to `125.6×` (`N=2560`) CPU speedups**.
+- **What Failed (The `Dodec-20` Factor & Weight-Shared Fixed-Point Meshes):**
+  - **Zero unique dodecahedron advantage:** `Hypercube × Dodec-20` lost `0/3` seeds to `Monarch`, `Pure-Hypercube`, and `Hypercube × Rand3Reg-20` (`2.3051 BPB`) on `TinyStories` LM (`2.3145 BPB`), finished last (`0/4`) under non-backprop local layer-wise training (`96.75%` vs `Monarch 97.85%`), tied `Rand3Reg-20` in Equilibrium Propagation (`+0.06%`), and rang MORE (`0.147` vs `0.085`) than bipartite `Pure-Hypercube` under undamped inhibitory dynamics.
+  - **Path C (`~3.0K`-param Weight-Shared Phantom DEQ Thinking Mesh):** `Dense-2D MLP` (`97.7%` Digits / `80.0%` Distant XOR) crushed all weight-shared DEQ meshes (`60.2%–70.7%` Digits / `6.3%–12.6%` XOR), including the `A₅` chiral cyclic variant (`59.5%` / `7.9%`).
+
+---
+
 ## Quick Start
 
 ```bash
@@ -75,6 +88,11 @@ python3 benchmark_pillar2c_chiral_wigner3j.py
 python3 benchmark_pillar3_600cell_vq.py
 python3 benchmark_pillar3b_llm_2bit_600cell.py
 python3 benchmark_pillar3c_pip_mingru_600cell.py
+
+# 7. Reproduce the Hypercubic Dodec NN 3-Path Investigation (Paths A, B, and C)
+python3 benchmark_hyperdodec_pathA_eqprop.py --only all --seeds 5 --epochs 25
+python3 benchmark_hyperdodec_pathB_wide_mixer.py --only all --lm-seeds 3 --lm-steps 200 --b2-seeds 4
+python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only all --seeds 3 --epochs 30
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -94,6 +112,7 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
+- **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** — **Hypercubic Dodec NN (`Q_k □ D_20`) 3-path investigation** testing local non-backprop Centered Equilibrium Propagation (Path A), ultra-wide `O(N log N)` structured mixers on `TinyStories` LM + compiled C++ (Path B), and `~3K`-param Phantom DEQ thinking meshes (Path C) against `Dense-2D`, `2D-Grid`, `Pure-Hypercube`, `Monarch`, and `Hypercube × Rand3Reg-20`.
 - **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up & Round-2 adversarial verification report** covering 10-seed `Dodec-600Cell-SSM` vs `GenericDiscreteFSA` / converged `LSTM` / `S_5`, odd-parity Wigner-3j `B(2,3,4)` chirality correction + full end-to-end C++ timing, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + portable scalar C kernel benchmarks.
 - **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), all 6 peer-review steelman controls (§4.11), and the preregistered 20-set 3D layout settlement (§4.12).
 - **[`ARCHITECTURE_AND_USAGE.md`](./ARCHITECTURE_AND_USAGE.md)** — Developer manual, CLI flags, Python SDK API, Ollama/Dolphin Mistral setup, and binary stdin/stdout wire protocol specification.
@@ -101,6 +120,7 @@ python3 hypercortex_memory.py \
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
+- **[`benchmark_hyperdodec_pathA_eqprop.py`](./benchmark_hyperdodec_pathA_eqprop.py)**, **[`benchmark_hyperdodec_pathB_wide_mixer.py`](./benchmark_hyperdodec_pathB_wide_mixer.py)**, **[`benchmark_hyperdodec_pathC_thinking_mesh.py`](./benchmark_hyperdodec_pathC_thinking_mesh.py)** — Hypercubic Dodec NN 3-path benchmark suites (Paths A, B, and C).
 - **[`benchmark_pillar1_a5_ssm.py`](./benchmark_pillar1_a5_ssm.py)**, **[`benchmark_pillar1_quat_600cell_ssm.py`](./benchmark_pillar1_quat_600cell_ssm.py)**, **[`benchmark_pillar1_5cube_ssm.py`](./benchmark_pillar1_5cube_ssm.py)**, **[`benchmark_pillar1d_decisive_10seed.py`](./benchmark_pillar1d_decisive_10seed.py)** — Pillar 1 non-abelian $A_5$ / 600-cell / 5-cube SSM benchmarks & 10-seed `GenericFSA` / converged `LSTM` / compositional holdout / $S_5$ verification.
 - **[`benchmark_pillar2_i60_matching.py`](./benchmark_pillar2_i60_matching.py)**, **[`benchmark_pillar2b_9design_and_pose.py`](./benchmark_pillar2b_9design_and_pose.py)**, **[`benchmark_pillar2c_chiral_wigner3j.py`](./benchmark_pillar2c_chiral_wigner3j.py)** — Pillar 2 `IcosaDodec-32` (`== Thomson-32`) Sobolev 9-design, exact odd-parity Wigner-3j `(2,3,4)` chiral bank, and full end-to-end C++ timing benchmarks.
 - **[`benchmark_pillar3_600cell_vq.py`](./benchmark_pillar3_600cell_vq.py)**, **[`benchmark_pillar3b_llm_2bit_600cell.py`](./benchmark_pillar3b_llm_2bit_600cell.py)**, **[`benchmark_pillar3c_pip_mingru_600cell.py`](./benchmark_pillar3c_pip_mingru_600cell.py)** — Pillar 3 4D 600-cell (`2I`) fixed-rate `2.00 b/w` quantizer, real `all-MiniLM-L6-v2` PTQ, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + ESP32-S3-realistic portable scalar C benchmarks.

@@ -1,0 +1,168 @@
+# Hypercubic Dodec Neural Networks: Testing All 3 Paths Against Strict Equal-Parameter Controls
+
+**Project:** `5D-Memory` — Architectural Exploration of Hypercubic-Dodecahedral Neural Networks (`Q_k □ D_20`)  
+**Date:** November 30, 2026  
+**Premise:** Dense `N × N` 2D weight matrices cost `O(N²)` parameters and compute, whereas biological brains rely on sparse small-world 3D graphs, multi-step settling, and local learning. We designed and tested **three distinct Hypercubic-Dodec NN architectures & non-standard training paradigms** (`Q_k □ D_20`, width `N = 2^k × 20`, degree `k + 3`, diameter `k + 5`) under a strict **Day-1 Honesty Rule**: every experiment compares `Hypercube × Dodec-20` at **strictly equal total parameter count** against:
+1. **`Dense-2D`** (standard 2D matrix NN, scaled to equal params),
+2. **`2D-Grid`** (classic slow-settling 2D torus lattice),
+3. **`Pure-Hypercube` (`Q_m` Butterfly)** (zero dodecahedron!),
+4. **`Monarch` Block-Factorized** (Tri Dao et al., 2022 — modern structured-matrix baseline, Path B), and
+5. **`Hypercube × Random-3-Regular-20` (`Q_k □ R_20`)** (**100% identical** width, degree, parameter count, and FLOPs — swapping *only* the dodecahedron for a random connected 3-regular graph!).
+
+---
+
+## Executive Summary & Final Honest Verdict
+
+> [!IMPORTANT]
+> **Our experiments cleanly split "Hypercubic Dodec NN" into two opposite verdicts:**
+> 1. **What GENUINELY WORKED (Wide `O(N log N)` / Structured Mixing vs. Narrow `N × N` Dense Matrices):**
+>    - In **Path A (100% Local Non-Backprop Equilibrium Propagation, Full-Port, 5 seeds)**, spending parameters on a wider sparse neuron mesh (`N=160`) instead of an all-to-all `N²` matrix (`N=101`) beat `Dense-2D` on **`5/5` seeds (`+1.28%` damped, `+1.89%` undamped)**, reaching `98.5%` on 8×8 Digits (within `0.3%` of Backprop `98.8%` with **zero backprop**!).
+>    - In **Path B (Real English `TinyStories` Causal LM, 3 seeds, strictly equal `~68.7K` total params)**, ultra-wide structured mixers — **`Monarch (8×20, d=160)` (`2.2934 BPB`)** and **`Pure-Hypercube Q_7 (d=128)` (`2.2969 BPB`)** — **beat narrow full-rank `Dense-2D (d=62)` (`2.3158 BPB`) on `3/3` seeds** with **`3×` fewer mixer MACs**.
+>    - In **Path B `Exp B3` (Compiled C++ `-O3` CPU)**, tensor-structured `O(N log N)` Hypercube × Graph mixing achieved real **`15.2×` (`N=320`) to `125.6×` (`N=2560`) CPU speedups** over dense `N × N` matrices (and `5.8×` faster than `Monarch` at `N=2560`), matching its parameter compression ratio `1:1`.
+> 2. **What FAILED (The Dodecahedron Factor `Dodec-20` & Weight-Shared Fixed-Point Thinking Meshes):**
+>    - **Zero unique dodecahedron advantage across all 3 paths:** `Hypercube × Dodec-20` **lost `0/3` seeds** to `Monarch`, `Pure-Hypercube`, AND `Hypercube × Rand3Reg-20` on `TinyStories` LM (`2.3145` vs `2.2934 / 2.2969 / 2.3051 BPB`), **finished last (`0/4`)** under non-backprop local layer-wise training (`96.75%` vs `Monarch 97.85%`), **statistically tied** `Hypercube × Rand3Reg-20` across every Equilibrium Propagation benchmark (`+0.06%` full-port, `+0.86%` 3-hop), and **rang MORE (`0.147` vs `0.085`)** than bipartite `Pure-Hypercube` under undamped inhibitory dynamics (falsifying the girth-5 ringing hypothesis).
+>    - **Path C (Tiny ~3.0K-Param Weight-Shared Phantom DEQ Thinking Mesh) decisively failed:** `Dense-2D MLP` (`97.69%` Digits, `79.95%` Distant 4-Pair XOR) and `Dense-2D DEQ` (`96.57%` Digits) crushed every weight-shared mesh (`60.2%–70.7%` Digits, `6.3%–12.6%` XOR), with `Hypercube × Dodec-20` (`60.19%`) and its exact `A₅` chiral cyclic variant (`59.54%`) trailing `2D-Grid`, `Pure-Hypercube`, and `Rand3Reg`.
+
+```mermaid
+flowchart TD
+    Root["Hypercubic Dodec NN (Q_k □ D_20)<br/>3 Paths · Equal-Param Steelman Controls"]
+    Root --> PA["Path A: Local Non-Backprop<br/>Centered Equilibrium Propagation"]
+    Root --> PB["Path B: Ultra-Wide O(N log N)<br/>Structured Mixing Layers"]
+    Root --> PC["Path C: ~3.0K-Param Weight-Shared<br/>Phantom DEQ Thinking Mesh"]
+
+    PA --> PA1["WIDE SPARSE WINS Full-Port EP:<br/>98.5% vs Dense-2D 97.2% (5/5, 0 backprop)"]
+    PA --> PA2["DODEC FAILS TO SEPARATE:<br/>Ties Rand3Reg (98.4%), rings MORE (0.147 vs 0.085),<br/>loses to 1-hop Dense on 3-hop & XOR"]
+
+    PB --> PB1["WIDE STRUCTURED WINS LM & C++:<br/>Monarch (2.293) & Pure-Hypercube (2.297)<br/>beat narrow Dense (2.316) · 15x-126x C++ speedup"]
+    PB --> PB2["DODEC HURTS vs CONTROLS:<br/>Diameter-5 bottleneck loses 0/3 to Monarch,<br/>Pure-Hypercube, and Rand3Reg (2.305)"]
+
+    PC --> PC1["FALSIFIED ACROSS ALL MESHES:<br/>Dense-2D MLP (97.7% / 80.0% XOR) crushes<br/>all weight-shared DEQ meshes (60-71% / 6-13%)"]
+```
+
+---
+
+## 1. Path A: Brain-Like Non-Backprop Centered Equilibrium Propagation
+
+**Script:** [`benchmark_hyperdodec_pathA_eqprop.py`](./benchmark_hyperdodec_pathA_eqprop.py)
+
+We implemented exact **Centered (Symmetric) Equilibrium Propagation** (Laborieux et al., ICLR 2021): free relaxation (`β = 0`), positive nudge (`+β`), negative nudge (`-β`), and **100% local contrastive Hebbian edge updates** (`ΔW_ij ∝ (s_i⁺ s_j⁺ - s_i⁻ s_j⁻) / (2β)` — **zero backprop / zero autograd**).
+
+### 1.1 Exp A0: Mathematical Verification (Local EP vs. Exact Autograd BPTT)
+Verified on an 80-node (`Q_2 □ D_20`) minicolumn mesh (`T_free = 120`, `T_nudge = 100`, `β = 0.01`, free residual `||dh|| = 2.60e-7`):
+- `W_hh (mesh)`: `cos(EP, BPTT) = 0.999996`, `norm_ratio = 0.9989`
+- `W_in (port)`: `cos(EP, BPTT) = 1.000000`, `norm_ratio = 0.9984`
+- `W_hy (out)`:  `cos(EP, BPTT) = 0.999948`, `norm_ratio = 0.9963`
+- `b_h / b_y`:   `cos(EP, BPTT) = 0.999999 / 1.000000`, `norm_ratio = 0.9996 / 0.9999`
+
+### 1.2 Exp A1: Pure Scalar Synchronous Settling & Bipartite Ringing Test (`c = 1`, 20 random draws)
+Testing whether `Dodec-20`'s girth-5 odd pentagons damp synchronous (`α = 1.0`) inhibitory ringing vs. bipartite `Pure-Hypercube`:
+
+| Topology (`c = 1`, zero self-loops) | `N` | Deg | Diam | Bipartite? | SpecGap | Sync Osc (Inh, `α=1.0`) | Sync Osc (Mix, `α=1.0`) | Damped (Inh, `α=0.5`) |
+|---|---:|---:|---:|---|---:|---:|---:|---:|
+| `Pure-Hypercube (Q_7)` | 128 | 7 | 7 | YES | 2.000 | `0.08474` | `0.05395` | `0.00574` |
+| `2D-Torus Grid (16×10)` | 160 | 4 | 13 | YES | 0.152 | `0.06417` | `0.04946` | `0.00277` |
+| `Hypercube × Rand3Reg-20` | 160 | 6 | 8 | no | 0.520 | `0.08651` | **`0.04517`** | `0.00341` |
+| `Hypercube × Dodec-20` | 160 | 6 | 8 | no | 0.764 | **`0.14714`** *(worse!)* | `0.05284` | **`0.00232`** |
+| `Dense-2D Complete` | 40 | 39 | 1 | no | 40.000 | `1.36815` | `0.16380` | `0.00000` |
+
+**Result:** **Bipartite ringing hypothesis FALSIFIED.** Because `Q_3 □ D_20` retains `Q_3`'s `-3` eigenvalue alongside `D_20`'s `-√5` (`λ_min = -5.236` vs `λ_max = +6.0`) with a sharper spectral gap (`0.764` vs `0.520`), undamped inhibitory dynamics concentrate energy into that alternating mode (`0.147` vs `0.085` on `Q_7`). Under `α = 0.5` damping, all sparse graphs settle tightly (`0.0023–0.0057`).
+
+### 1.3 Exp A2 & A3: Real 8×8 Handwritten Digits (`5 Seeds`) & Multi-Hop Conjunctive XOR (`3 Seeds`), 100% Local EP
+
+| Model (100% Local Centered EP, Zero Backprop) | Full-Port `α=0.5` (5s, `~12.5K`p) | Full-Port `α=1.0` (5s, `~12.5K`p) | 3-Hop Cortical Digits (5s, `~7.5K`p) | 3-Hop 3-Bit XOR (3s, chance `12.5%`) |
+|---|---:|---:|---:|---:|
+| `Dense-2D` *(1-hop, `N=101 / 99`)* | `97.22 ± 0.39%` | `96.67 ± 0.53%` | **`95.54 ± 1.24%`** | **`91.77 ± 5.41%`** |
+| `2D-Grid` *(`N=160 / 630`, 3-hop)* | `98.28 ± 0.41%` | `98.33 ± 0.30%` | `81.40 ± 7.73%` | `16.40 ± 2.05%` |
+| `Pure-Hypercube (Q_7)` *(`N=128 / 384`, 3-hop)* | `98.00 ± 0.48%` | `98.17 ± 0.84%` | `90.36 ± 2.17%` | `31.33 ± 7.44%` |
+| `Hypercube × Rand3Reg-20` *(`N=160 / 480`, 3-hop)* | `98.44 ± 0.42%` | `98.33 ± 0.39%` | `91.92 ± 1.62%` | `33.77 ± 7.78%` |
+| **`Hypercube × Dodec-20`** *(`N=160 / 480`, 3-hop)* | **`98.50 ± 0.42%`** | **`98.56 ± 0.48%`** | `92.78 ± 1.60%` | `41.10 ± 8.68%` |
+| `[Ref] Backprop Dense MLP` *(equal params)* | `98.83 ± 0.32%` | `98.83 ± 0.32%` | `98.56 ± 0.37%` | `100.00 ± 0.00%` |
+
+- **Paired Deltas (`Hypercube × Dodec` minus Control):**
+  - Full-Port `α=0.5`: vs `Dense-2D` **`+1.28 ± 0.72%` (`5/5` wins!)**, vs `Rand3Reg` **`+0.06 ± 0.75%` (tie!)**, vs `2D-Grid` `+0.22 ± 0.75%` (tie).
+  - Full-Port `α=1.0`: vs `Dense-2D` **`+1.89 ± 0.92%` (`5/5` wins!)**, vs `Rand3Reg` **`+0.22 ± 0.73%` (tie!)**.
+  - 3-Hop Cortical Digits *(exact matched 3-hop sensory→motor separation across all sparse topologies — catching and eliminating a 7-hop vs 3-hop confound where `2D-Grid` had collapsed to `10.0%`)*: Hypercube topologies beat `2D-Grid` by `+9% to +11.4%`, `Dodec` vs `Rand3Reg` is a noise tie (`+0.86 ± 1.66%`, `2/5` wins, `2/5` ties, `1/5` loss), and 1-hop `Dense-2D` beats all 3-hop sparse EP meshes (`95.5%` vs `92.8%`) and crushes them on 3-bit XOR (`91.8%` vs `31–41%`) due to multi-hop EP nudge attenuation.
+
+---
+
+## 2. Path B: Ultra-Wide `O(N log N)` Structured Mixing Layers
+
+**Script:** [`benchmark_hyperdodec_pathB_wide_mixer.py`](./benchmark_hyperdodec_pathB_wide_mixer.py)
+
+We reshaped activations of width `N = 2^k × 20` into `(..., 2^k, 20)` and stacked local 3-regular 20-node graph hops (`4N` MACs) with exact `k`-axis `2 × 2` hypercube butterflies (`2kN` MACs) and `SiLU` nonlinearities between hops — comparing at **strictly equal total parameters** against narrow `Dense-2D`, wide bottleneck `Dense-2D`, `Pure-Hypercube` butterflies, `Monarch` block-factorized matrices, and `Hypercube × Rand3Reg-20`.
+
+### 2.1 Exp B3: Real Compiled C++ (`-O3 -march=native`) Single-Thread CPU Scaling
+| Width `N` | `Dense N×N` (µs) | `Monarch (C×20)` (µs) | **`Hypercube × Dodec` (µs)** | Speedup vs Dense | Param Ratio vs Dense |
+|---:|---:|---:|---:|---:|---:|
+| `320` | `144.71 µs` | `11.36 µs` | **`9.49 µs`** | **`15.2×`** | `20.0×` |
+| `640` | `619.49 µs` | `34.66 µs` | **`19.28 µs`** | **`32.1×`** | `35.6×` |
+| `1280` | `2,494.24 µs` | `114.56 µs` | **`38.67 µs`** | **`64.5×`** | `64.0×` |
+| `2560` | `9,995.31 µs` | `461.64 µs` | **`79.57 µs`** | **`125.6×`** *(`5.8×` vs Monarch)* | `116.4×` |
+
+*(Note: `Hypercube × Rand3Reg-20` executes the exact same memory access pattern and latency as `Hypercube × Dodec-20`; `Pure-Hypercube` butterflies scale with the same `O(N log N)` slope without the 20-node graph hops.)*
+
+### 2.2 Exp B1: Real English Causal Language Modeling (`TinyStories`, `V=512`, 2-Layer `minGRU + Mixer`, 3 Seeds × 200 Steps, Strictly Equal `~68.7K` Total Params)
+| Model (`d_emb = 48` shared, strictly equal total params) | Total Params | Mixer Params | Mixer MACs | Val NLL | **Val BPB (Lower = Better)** |
+|---|---:|---:|---:|---:|---:|
+| **4. `Monarch (8×20, d=160)`** *(Tri Dao et al. 2022)* | 67,456 | 10,560 | 8,960 | **`2.6045 ± 0.007`** | **`2.2934 ± 0.0060` (#1!)** |
+| 2. `Dense-2D (Wide d=160, Bottleneck r=18)` | 69,732 | 12,836 | 11,520 | `2.6077 ± 0.023` | `2.2962 ± 0.0206` (#2) |
+| **3. `Pure-Hypercube (Q_7 d=128, 3p)`** *(ZERO dodec!)* | 67,328 | 12,288 | 10,752 | `2.6084 ± 0.005` | **`2.2969 ± 0.0046` (#3)** |
+| 5. `Hypercube × Rand3Reg-20 (d=160, 2p)` | 68,736 | 11,840 | 8,960 | `2.6177 ± 0.005` | `2.3051 ± 0.0041` (#4) |
+| **6. `Hypercube × Dodec-20 (d=160, 2p)`** | **68,736** | **11,840** | **8,960** | `2.6284 ± 0.010` | **`2.3145 ± 0.0089` (#5 — `0/3` vs #1–#4!)** |
+| 1. `Dense-2D (Narrow d=62, FFN=124)` | 69,340 | 31,496 | 30,752 | `2.6298 ± 0.008` | `2.3158 ± 0.0068` (#6) |
+
+### 2.3 Exp B2: Non-Backprop Local Layer-Wise Training vs. End-to-End Backprop (8×8 Digits, `~63K` Equal Params, 4 Seeds `42..45`)
+Each block optimizes only a frozen random readout probe (`stop-gradient` between layers — zero end-to-end backprop!):
+
+| Model (3-Block Stack, Equal Total Params) | Total Params | **LOCAL (0 End-to-End BP) Acc** | End-to-End BP Acc |
+|---|---:|---:|---:|
+| **4. `Monarch (16×20, d=320)`** | 63,370 | **`97.85 ± 0.64%` (#1!)** | `98.15 ± 0.09%` |
+| 1. `Dense-2D (Narrow d=128, h=66)` | 62,032 | `97.65 ± 0.34%` (#2) | `97.93 ± 0.65%` |
+| 3. `Pure-Hypercube (Q_8 d=256, 3p)` | 60,682 | `97.28 ± 0.91%` (#3) | `97.95 ± 0.61%` |
+| 5. `Hypercube × Rand3Reg-20 (d=320, 2p)` | 63,370 | `97.10 ± 0.97%` (#4) | `97.98 ± 0.46%` |
+| 2. `Dense-2D (Wide d=320, r=19)` | 64,387 | `96.75 ± 1.18%` (#5) | `98.05 ± 0.77%` |
+| **6. `Hypercube × Dodec-20 (d=320, 2p)`** | **63,370** | **`96.75 ± 0.29%` (Last — `0/4` vs Monarch!)** | `98.25 ± 0.50%` *(tie)* |
+
+**Why `Dodec-20` Lost Path B:** On 20 nodes, a dodecahedron has **diameter 5**, so 2 degree-3 hops leave half the 20-vertex cluster unmixed; a random 3-regular expander (`Rand3Reg-20`, diameter 4) mixes faster and beats `Dodec-20` `3/3` on `TinyStories`, `Pure-Hypercube` has no local sparse bottleneck, and `Monarch (8×20)` performs an exact all-to-all `20×20` block mix for the **exact same `8,960` MACs** and wins `#1` on BOTH `TinyStories` LM and local layer-wise training!
+
+---
+
+## 3. Path C: Tiny-Param (~3.0K) Weight-Shared Fixed-Point "Thinking Mesh" (Phantom DEQ)
+
+**Script:** [`benchmark_hyperdodec_pathC_thinking_mesh.py`](./benchmark_hyperdodec_pathC_thinking_mesh.py)
+
+All 80 mesh nodes (`Q_2 □ D_20`, `c = 10` channels = `800` active activations) share a single tiny gated local cell (`~3,060` total parameters), run `T_free = 8` ticks under `torch.no_grad()` (`O(1)` memory) + `K_phantom = 2` implicit Phantom-DEQ gradient steps (Geng et al., NeurIPS 2021), and are tested across `T = 4, 10, 20, 40` thinking ticks. We also tested **`Hypercube × Dodec-Chiral`**, adding an exact `A₅`-rotation-invariant counter-clockwise cyclic bilinear product around each vertex's outward normal (impossible on unoriented random 3-regular graphs).
+
+### 3.1 Exp C1 (Real 8×8 Digits, `~3.06K` Params, 3 Seeds) & Exp C2 (Distant 4-Pair XOR, 16 Classes, Chance `6.25%`, `~3.21K` Params, 3 Seeds)
+
+| Model (`~3.0K–3.2K` Total Params, Phantom DEQ) | Params (C1) | **C1 Digits `T=10`** | C1 `T=40` (`\|\|ds\|\|40`) | **C2 Distant XOR `T=10`** | C2 `T=40` (`\|\|ds\|\|40`) |
+|---|---:|---:|---:|---:|---:|
+| **1. `Dense-2D MLP` *(1-step, H=29)*** | 3,055 | **`97.69 ± 0.26%`** | `97.69%` *(0.000)* | **`79.95 ± 4.34%`** | **`79.95%`** *(0.000)* |
+| **2. `Dense-2D DEQ` *(dim=24)*** | 3,058 | **`96.57 ± 0.80%`** | **`95.65%`** *(0.0057)* | `19.53 ± 6.11%` | `18.10%` *(0.0109)* |
+| 3. `2D-Grid DEQ` *(10×8, 800 act)* | 3,060 | `70.65 ± 8.34%` | `41.48%` *(0.0012)* | `6.25 ± 0.57%` | `6.32%` *(0.0007)* |
+| 4. `Pure-Hypercube DEQ` *(Q_6, 640 act)* | 3,091 | `66.94 ± 8.62%` | `61.02%` *(0.0007)* | `12.63 ± 1.43%` | `11.52%` *(0.0036)* |
+| 5. `Hypercube × Rand3Reg DEQ` *(800 act)* | 3,060 | `67.96 ± 2.27%` | `48.61%` *(0.0010)* | `6.84 ± 0.55%` | `7.68%` *(0.0009)* |
+| **6. `Hypercube × Dodec-20 DEQ` *(800 act)*** | 3,060 | **`60.19 ± 10.00%`** | `53.61%` *(0.0009)* | **`7.03 ± 0.97%`** | `6.71%` *(0.0009)* |
+| 7. `Hypercube × Dodec-Chiral` *(A₅ cyclic)* | 3,028 | `59.54 ± 6.45%` | `49.26%` *(0.0014)* | `7.88 ± 2.06%` | `7.75%` *(0.0012)* |
+
+**Result:** **Path C decisively falsified.** At `~3K` parameters, `Dense-2D MLP` (`97.7%` Digits / `80.0%` XOR) and `Dense-2D DEQ` (`96.6%` Digits) crush every weight-shared mesh by 26–73 percentage points (`0/3` wins for `Hypercube × Dodec-20` vs `Dense-2D MLP`, `Dense-2D DEQ`, `2D-Grid`, and `Pure-Hypercube`). Weight-sharing across space starves feature specialization relative to 1-step dense templates, Phantom-DEQ gradients struggle to assign credit across multi-hop XOR, and extra test-time ticks (`T=10 → 40`) degrade rather than improve mesh accuracy.
+
+---
+
+## 4. Actionable Takeaway & Reproduce
+
+- **Keep the structured-wide idea — drop the dodecahedron graph:** If you want to beat `O(N²)` 2D matrices in real models (including pocket-sized edge LMs like `Pip-Cardputer`), **`Monarch` block-factorized matrices** and **`Pure-Hypercube` butterfly layers** delivered real wins on `TinyStories` LM at strictly equal total parameters (`2.2934` / `2.2969` vs `2.3158 BPB`) with `3×` fewer mixer MACs and `15×–125×` compiled C++ speedups — without `Dodec-20`'s diameter-5 mixing bottleneck.
+
+```bash
+# Path A: Local Non-Backprop Centered Equilibrium Propagation (Exp A0-A3)
+python3 benchmark_hyperdodec_pathA_eqprop.py --only all --seeds 5 --epochs 25
+
+# Path B: Ultra-Wide O(N log N) Structured Mixing (C++ B3, Local vs E2E B2, TinyStories LM B1)
+python3 benchmark_hyperdodec_pathB_wide_mixer.py --only b3
+python3 benchmark_hyperdodec_pathB_wide_mixer.py --only b2 --b2-seeds 4
+python3 benchmark_hyperdodec_pathB_wide_mixer.py --only b1 --lm-seeds 3 --lm-steps 200
+
+# Path C: Tiny-Param (~3.0K) Weight-Shared Phantom DEQ Thinking Mesh (Exp C1 Digits, Exp C2 XOR)
+python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only c1 --seeds 3 --epochs 30
+python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only c2 --seeds 3 --epochs 28
+```
