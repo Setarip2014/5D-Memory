@@ -11,8 +11,8 @@ Every claim is tested with strict baselines, zero test-label leakage, and full r
 | Track & Question | Core Finding | Honest Revision / Takeaway |
 |---|---|---|
 | **Track 1 — `S₃` Learning Gap & `A₅` Wall** (`arXiv:2603.01959`) | Decoupling `(a, b)` + `h₀=1` + unbiased angle `e^{iθ}` lifts 2-layer Complex-`U(1)` on `S₃` from **`45.1%` → `99.9%` at `L=16`**, and linear probing confirms gradient descent discovers the exact **Krohn-Rhodes split (`Layer-1 Z₂ Parity = 100.0 ± 0.0%`)**. On non-solvable `A₅`, Complex-`U(1)` fails at **Depth 1, 2, AND 4 (`1.6–2.0%` at `L=256`, `0/15` seeds)**, while **`1-Layer Continuous Quat-SU(2)` (no hardcoded `2I` lattice!) hits `100.0 ± 0.0%` at `L=16, 64, 256` (`5/5` seeds)**. | Even after unlocking `99.9%` on `L=16`, 2-layer Complex-`U(1)` still collapses at `L=256` (`18.1%` last) because continuous optimization stops once `L=32` loss hits zero with **`1.75°/step` residual Layer-1 phase drift** (`256 × 1.75° = 448°`). Quantizing neutral `U(1)` back to `T5` ternary drops `L=16` to `54.3%`. |
-| **Track 2 — `Pip-Cardputer` Eigenvalue Diagnostics + Confounder Audit** (`arXiv:2411.12537`) | Exact theoretical staircase holds in `Pip` `T5` ternary weights: `PosReal (0,1)` (`Pip-Baseline`, `100% PosDecay-Tanh`, `100% AbsTanh`) solves Flip-Flop (`100%`) only and fails Parity (`55.6%–57.8%` `L64`); **`100% Pip-PureSigned-T5`** directly unlocks **Parity (`100.0%` `L16`, `99.7 ± 0.4%` `L64`, `83.9 ± 15.8%` `L128_last`)**; `Complex-U(1)` & `Quat-SU(2)` unlock **Mod-3 (`86.9% / 87.4%` `L64`)**. On `TinyStories` (`~115 KB` Flash, 3 seeds), replacing positive `minGRU` `g(hp) > 0` with signed `tanh(hp)` alone yields **`-0.20 PPL` (`3/3` seeds)** at both `240` (`8.11 → 7.91`) and `500` steps (`6.55 → 6.35`, longer-horizon check still far from convergence). | **No clear LM effect established at 3 seeds for rotation or negative decay (§4.1):** Full per-seed tables (`42, 108, 777`) show `ZeroAngle` vs. `ComplexU1` (`8.00` vs. `7.97` at `50%`; `7.84` vs. `7.81` at `100%`, `ZeroAngle` wins `2/3`) and `AbsTanh` vs. `PureSigned` (`7.83` vs. `7.79` at `240` steps; `6.31` vs. `6.28` at `500` steps, `1W/1L/1T`) have small differences within between-seed spread. Signed `tanh(hp)` accounts for **`62.5%`** (`PureSigned`) / **`71.4%`** (`AbsTanh`) of the `240`-step gain and **`74.1%`** / **`83.3%`** at `500` steps; no "faster-forgetting" claim is made since learned `\|a_t\|` was not logged. |
-| **Track 3 — Unsupervised Group & Krohn-Rhodes Discovery + Confounder Audit** (`arXiv:2402.17002`, `2602.07599`) | **3A/§4.3 (Equal Restarts, Train-Only Selection, 5 fresh seeds `[100..104]`):** At equal **`1-Restart`**, `HyperCube-CV` beats `Dodec-SU(2)` on `A₅` `HO25%` (`82.0%` vs. `57.6%`), while `Dodec-SU(2)` leads `Table-L1000` (`2/5` vs. `1/5`). At equal **`3-Restarts`**, `HyperCube-CV` jumps to **`94.8%` HO / `47.2%` cont (`2/5`) / `60.4%` table (`3/5`)** with zero group prior, while `Dodec-SU(2)` still leads on `A₅` (**`100.0%` HO / `98.5%` cont (`4/5`) / `100.0%` table (`5/5`)**); on odd-swap `S₅`, `HyperCube-CV` wins `HO25%` (`68.1%` vs. `49.3%`, both `0/5` `L1000`). **3B/§4.2:** Autonomous KR cell gets `1.000 AUROC` (`10/10`) unsupervised token separation. | **3B long-horizon rollout & `r_rev`-only explanation both retracted (§4.2):** On `245` reset-free steps (`Dry245`), coupled `(1-r)U + r·v` collapses (`16.2%` `S₃` / `2.0%` `A₅`) vs. `Unconstrained WFA` (`75.4%` / `59.6%`). Diagnostic oracle `r_rev = 0` (`Check 4`) boosts `p02` (`A₅: 38% → 68%`) **yet still collapses on `Dry245` (`16.9%` `S₃` / `3.7%` `A₅`)**, pointing to Cayley `SO(d)` short-gap drift rather than `r_rev` leakage alone. **3C alarm falsified:** Even at `AUROC = 0.900`, traps on valid subgroups (`Z₅ = 58.5%`) cut pre-registered `TPR` to `1/5` (`20%`). |
+| **Track 2 — `Pip-Cardputer` Eigenvalue Diagnostics + Confounder Audit** (`arXiv:2411.12537`) | Exact theoretical staircase holds in `Pip` `T5` ternary weights: `PosReal (0,1)` (`Pip-Baseline`, `100% PosDecay-Tanh`, `100% AbsTanh`) solves Flip-Flop (`100%`) only and collapses on Parity `L=128` (`12/15` seeds constant-class, `50.0%–50.5%` BalAcc); **`100% Pip-PureSigned-T5`** directly unlocks **Parity (`100.0%` `L16`, `99.7 ± 0.4%` `L64`, `83.8 ± 15.5%` BalAcc `L128_last`, `0/5` constant)**; `Complex-U(1)` & `Quat-SU(2)` unlock **Mod-3 (`86.9% / 87.4%` `L64`)**. On `TinyStories` (`~115 KB` Flash, 3 seeds), replacing positive `minGRU` `g(hp) > 0` with signed `tanh(hp)` yields **`-0.20 PPL` (`3/3` seeds)** at both `240` (`8.11 → 7.91`) and `500` steps (`6.55 → 6.35`, longer-horizon check still far from convergence). | **No clear LM effect established at 3 seeds for rotation or negative decay (§4.1):** Full per-seed tables (`42, 108, 777`) plus a **10-repeat `σ=1e-6` perturbation spread on Seed `42` (`7.6641–7.8146`, range `0.1505 PPL`, sample SD `0.0480`)** show all `0.01–0.08 PPL` gaps among `tanh(hp)` variants sit inside single-seed `T5` STE noise. Signed `tanh(hp)` accounts for **`62.5%`** (`PureSigned`) / **`71.4%`** (`AbsTanh`) of the `240`-step gain and **`74.1%`** / **`83.3%`** at `500` steps; no "faster-forgetting" claim is made since learned `\|a_t\|` was not logged. |
+| **Track 3 — Unsupervised Group & Krohn-Rhodes Discovery + Confounder Audit** (`arXiv:2402.17002`, `2602.07599`) | **3A/§4.3 (Many-Fit Per-Fit Audit, `10` fresh splits `[100..109]`):** Across **`50` independent `A₅` fits/model**, `HyperCube-CV` (train-val only, zero group prior) and hardcoded `Dodec-SU(2)` **tie `25/50` (`50.0%`)** on per-fit `HO > 95%` (`HyperCube-CV` higher mean/median HO `88.5% / 95.0%` vs. `64.2% / 75.0%`), while per-fit `Cont-L1000 > 95%` is `15/50` (`30.0%`, CI `[19.1, 43.8]`) vs. `25/50` (`50.0%`, CI `[36.6, 63.4]`); `HyperCube-Fixed (d=6)` is `0/50`. On `S₅` (`30` fits/model), all models are `0/30` on `HO > 95%` / `Cont-L1000` (`HyperCube` mean HO `58.7%–62.3%` vs. `Dodec` `30.7%`). **3B/§4.2:** Autonomous KR gets `1.000 AUROC` (`10/10`) unsupervised token separation. | **3B `Dry245` cause marked open (§4.2):** Unsupervised Cayley KR collapses on `Dry245` (`16.2%` `S₃` / `2.0%` `A₅`) vs. `WFA` (`75.4%` / `59.6%`). Under a diagnostic **true-label gate**, every `S₃` flip (`30/30`) & `A₅` involution (`10/10`) fails under `Cayley` (`U² h` = `neither`, `min \|eig+1\| ≈ 0.31`), whereas **`matrix_exp`** hits `-1` (`min \|eig+1\| ≤ 0.013`), puts `U² h` near `+h`, and raises `Dry245` to **`86–88%` (`S₃`) / `78–87%` (`A₅`)**; residual drift and unsupervised `matrix_exp` remain open. **3C alarm falsified:** Traps on valid subgroups (`Z₅ = 58.5%`) cut pre-registered `TPR` to `1/5` (`20%`). |
 
 ---
 
@@ -156,13 +156,13 @@ Calibration used ONLY 3 known valid subgroups of `I = A₅` (`Z₅`, `A₄`, `A�
 
 ---
 
-## 4. Peer-Review Confounder Audit & Follow-Up Verification (`benchmark_claude_audit_controls.py`, `benchmark_audit_followup.py`)
+## 4. Peer-Review Confounder Audit & Follow-Up Verifications (`benchmark_claude_audit_controls.py`, `benchmark_audit_followup.py`, `benchmark_audit_round2.py`)
 
-**Scripts:** [`benchmark_claude_audit_controls.py`](./benchmark_claude_audit_controls.py) & [`benchmark_audit_followup.py`](./benchmark_audit_followup.py)
+**Scripts:** [`benchmark_claude_audit_controls.py`](./benchmark_claude_audit_controls.py), [`benchmark_audit_followup.py`](./benchmark_audit_followup.py) & [`benchmark_audit_round2.py`](./benchmark_audit_round2.py)
 
-Following independent review, we audited confounders across Tracks 2 and 3 — and followed up with exact per-seed reporting, direct `100%` block Parity testing, a diagnostic-only oracle `r_rev = 0` test, equal-restart `HyperCube` vs. `Dodec-SU(2)` comparisons, and a step-by-step numerical diff of `Complex-50%` Seed 42:
+Following two rounds of independent review, we audited confounders across Tracks 2 and 3 — adding full per-seed reporting, a 10-repeat tiny-perturbation spread test, direct `100%` block Parity + final-step predicted-class shares, `S₃`/`A₅` involution `U² h` diagnostics + `Cayley` vs. `matrix_exp` comparison, and many-fit per-fit success rates for `HyperCube` vs. `Dodec-SU(2)`:
 
-### 4.1 Audit 1 — `Pip-Cardputer` Causal Controls, Per-Seed Tables, Direct `100%` Parity & `Complex-50%` Diff
+### 4.1 Audit 1 — `Pip-Cardputer` Causal Controls, Per-Seed Tables, Tiny-Perturbation Spread, Direct `100%` Parity & `Complex-50%` Diff
 
 Comparing `a = tanh(k)` against `a = sigmoid(-k)` confounded negative decay with gate shape/slope (`tanh'(0) = 1.0` vs. `sigmoid'(0) = 0.25` and `|tanh(0)| = 0` vs. `sigmoid(0) = 0.5`), while `Pip-ComplexU1` confounded `U(1)` rotation with its `tanh(v)` candidate. Isolating each factor at strictly equal `~115–117 KB` Flash and per-model deterministic seeds (`42, 108, 777`):
 
@@ -190,32 +190,48 @@ Comparing `a = tanh(k)` against `a = sigmoid(-k)` confounded negative decay with
 | `4. Pip-AbsTanh-T5` *(`a = \|tanh(k)\| ≥ 0`, non-negative)* | `115.8 KB` | `6.25 (1.4806)` | `6.34 (1.4924)` | `6.35 (1.4937)` | `6.31 ± 0.04 (1.4889 ± 0.0059)` |
 | `5. Pip-PureSigned-T5` *(`a = tanh(k) ∈ (-1,1)`, `tanh(hp)`)* | `115.8 KB` | `6.29 (1.4862)` | `6.21 (1.4748)` | `6.35 (1.4933)` | `6.28 ± 0.06 (1.4848 ± 0.0076)` |
 
-#### Check 2D — Direct Parity (`Z₂`) Test on the EXACT `100%` Pip LM Blocks (`5` Seeds, `L = 4 → 16 → 64 / 128`, `T5` QAT)
+#### Check 2D & Round-2 Check 4 — Direct Parity (`Z₂`) Test on the EXACT `100%` Pip LM Blocks + Final-Step Predicted-Class Shares (`5` Seeds)
 
-Because Track 2A originally measured `99.2%` `L64` Parity only on the `50%` hybrid (`Pip-SignedReal-50%`), we directly tested all exact `100%` LM blocks from Audit 1 on Parity (`Z₂`) (`benchmark_audit_followup.py --only pure_parity`):
+Because Track 2A originally measured `99.2%` `L64` Parity only on the `50%` hybrid (`Pip-SignedReal-50%`), we directly tested all exact `100%` LM blocks from Audit 1 (`benchmark_audit_followup.py --only pure_parity`, `benchmark_audit_round2.py --only parity_shares`) and audited final-step (`L = 128`) predicted-class shares on both the exact `N = 200` test set (**ground-truth Class-1 = `58.5%`, Class-0 = `41.5%`**) and a larger `N = 1,000` test set (**ground-truth Class-1 = `51.0%`**):
 
-| Exact `Pip T5` Block (`L = 2`, 5 Seeds `42..46`, Train `L ≤ 16`) | **`L = 16` All** | **`L = 64` All** | **`L = 128` Last** |
-|---|---:|---:|---:|
-| `1. Pip-Baseline-T5` *(`sigmoid(-k)`, positive `g`)* | `71.6 ± 3.7%` | `55.6 ± 1.0%` | `55.1 ± 6.8%` |
-| `2. Pip-PosDecay-Tanh` *(`100%` `sigmoid(-k)`, `tanh(hp)`)* | `80.3 ± 2.8%` | `57.6 ± 0.9%` | `41.5 ± 0.0%` |
-| `3. Pip-AbsTanh-T5` *(`100%` `\|tanh(k)\| ≥ 0`, `tanh(hp)`)* | `80.3 ± 0.9%` | `57.8 ± 0.1%` | `46.6 ± 6.4%` |
-| `4. Pip-SignedReal-50%` *(`50%` `tanh(k)` + `50%` `minGRU`)* | `100.0 ± 0.0%` | `99.2 ± 1.5%` | `87.0 ± 14.2%` |
-| **`5. Pip-PureSigned-T5`** *(`100%` `tanh(k) ∈ (-1,1)`, `tanh(hp)`)* | **`100.0 ± 0.0%`** | **`99.7 ± 0.4%`** | **`83.9 ± 15.8%`** |
+| Exact `Pip T5` Block (`L = 2`, 5 Seeds `42..46`) | **`L = 16`** | **`L = 64`** | **`L = 128` Last Acc (`N=200`)** | **`L = 128` BalAcc (`N=200`)** | **Pred Class-1 Share (`N=200`, per seed `42..46`)** | **Const-Class Seeds (`≥99%`)** | **`L = 128` (`N=1000`) Acc / Pred-c1** |
+|---|---:|---:|---:|---:|---|---:|---:|
+| `1. Pip-Baseline-T5` *(`sig(-k)`, pos `g`)* | `71.6 ± 3.7%` | `55.6 ± 1.0%` | `55.1 ± 6.8%` | `50.1 ± 0.2%` | `79.4 ± 39.7%` *(`100, 0, 100, 97, 100%`)* | `4/5` | `50.6 ± 0.8%` / `79.7%` |
+| `2. Pip-PosDecay-Tanh` *(`100% sig(-k)`, `tanh`)* | `80.3 ± 2.8%` | `57.6 ± 0.9%` | `41.5 ± 0.0%` | `50.0 ± 0.1%` | `0.2 ± 0.4%` *(`0, 0, 0, 0, 1%`)* | **`5/5`** | `49.0 ± 0.0%` / `0.0%` |
+| `3. Pip-AbsTanh-T5` *(`100% \|tanh(k)\|`, `tanh`)* | `80.3 ± 0.9%` | `57.8 ± 0.1%` | `46.6 ± 6.4%` | `50.5 ± 0.7%` | `27.1 ± 37.8%` *(`8, 100, 27.5, 0, 0%`)* | `3/5` | `49.8 ± 0.8%` / `26.7%` |
+| `4. Pip-SignedReal-50%` *(`50% tanh` + `mGRU`)* | `100.0 ± 0.0%` | `99.2 ± 1.5%` | `87.0 ± 14.2%` | `87.1 ± 14.5%` | `55.5 ± 2.9%` *(`57.5, 51, 54.5, 55, 59.5%`)* | **`0/5`** | `87.9 ± 11.7%` / `47.9%` |
+| **`5. Pip-PureSigned-T5`** *(`100% tanh(k)`)* | **`100.0 ± 0.0%`** | **`99.7 ± 0.4%`** | **`83.9 ± 15.8%`** | **`83.8 ± 15.5%`** | `56.2 ± 5.4%` *(`46, 62, 57.5, 57, 58.5%`)* | **`0/5`** | `84.2 ± 13.9%` / `51.1%` |
 
-#### Check 5 — Exact Forensic Diff: Why `Complex-50%` Seed `42` Moved from `7.96` (`Exp 2B`) to `8.00` (`Audit 1`)
+**Parity Share Finding:** The earlier `41.5 ± 0.0%` (`PosDecay-Tanh`) and `55.1 ± 6.8%` (`Baseline`) raw accuracies at `L = 128` were caused by **constant-class collapse** (`12/15` positive-decay seeds predicted a single class on `≥ 99%` of sequences) interacting with the `N = 200` set's finite-sample skew (`58.5%` Class-1 / `41.5%` Class-0); all three positive-decay models sit at exact chance balanced accuracy (`50.0%–50.5%`). Both negative-decay models (`SignedReal-50%` and `PureSigned-100%`) had **`0/10` constant-class seeds**, `83.8%–87.1%` balanced accuracy, and predicted class-1 shares tracking the true distribution (`55.5% / 56.2%` on `N=200`; `47.9% / 51.1%` on `N=1000`).
 
-Running `benchmark_audit_followup.py --only diff_c50` side-by-side on Seed `42` reproduces both numbers to 4 decimal places (`7.9644` vs. `7.9964`) and pinpoints the exact cause:
-- **Init param `max_diff`:** `0.00e+00` (byte-for-byte identical initial weights).
-- **Step-1 loss diff:** `0.00e+00` (`6.282641` vs. `6.282641`).
-- **Step-1 gradient `max_diff`:** `1.37e-06`.
-- **Root cause:** `Exp 2B` (`PipComplexU1Block`, `benchmark_cardputer_1m_synthesis.py#L423-L430`) ran the `50%` `minGRU` channels (`di_m = 80`) through **log-space `fast_mingru_scan`** (`cumsum` + `logcumsumexp` + `exp`), whereas `Audit 1` (`PipComplexZeroAngleBlock`, `benchmark_claude_audit_controls.py#L174-L181`) ran those exact same channels through **linear-space `fast_real_scan`** (Blelloch parallel prefix scan). Those mathematically equivalent scans differ by `1.37e-06` in FP32 backward gradients, which flipped the first discontinuous `T5` ternary STE boundary (`torch.round(w/s)`) at **step `11`**, branching the two training trajectories to **`7.9644`** vs. **`7.9964`** at step `240`. Inside `Audit 1`, both `ComplexU1-50%` and `ZeroAngle-50%` used the exact same `fast_real_scan` block.
+#### Check 5 & Round-2 Check 2 — `Complex-50%` Seed `42` Scan Diff (`7.96` vs. `8.00`) + 10-Repeat Tiny Initial-Weight Perturbation Spread
+
+1. **Forensic Scan Diff (`benchmark_audit_followup.py --only diff_c50`):** Reproduces both Seed `42` numbers (`7.9644` vs. `7.9964`) with **`0.00e+00`** initial weight diff, **`0.00e+00`** step-1 loss diff (`6.282641`), and **`1.37e-06`** step-1 gradient diff. `Exp 2B` (`PipComplexU1Block`, `benchmark_cardputer_1m_synthesis.py#L423-L430`) ran its `50%` `minGRU` channels (`di_m = 80`) via **log-space `fast_mingru_scan`**, whereas `Audit 1` (`PipComplexZeroAngleBlock`, `benchmark_claude_audit_controls.py#L174-L181`) ran them via **linear-space `fast_real_scan`**. That `1.37e-06` FP32 backward diff flipped its first discontinuous `T5` ternary STE boundary (`torch.round(w/s)`) at **step `11`**, branching the trajectories to `7.9644` vs. `7.9964` at step `240`.
+2. **10-Repeat Tiny Initial-Weight Perturbation Spread (`benchmark_audit_round2.py --only pip_perturb`):** Repeating **`Pip-PureSigned-T5` (Seed `42`, `240` steps, identical training batch sequence)** 10 times — Repeat `0` unperturbed (`σ = 0`) and Repeats `1..9` with i.i.d. Gaussian noise `σ = 1.0e-6` (`init_max ≈ 5e-6`, `rel_L2 = 8.2e-6`, flipping only `1`–`6` of `~550K` ternary weights at step `0`):
+
+| Repeat (`Pip-PureSigned-T5`, Seed `42`, Identical Batches) | `init_max` | `rel_L2` | Step-0 `T5` Flips | **Val PPL** | **Val BPB** |
+|---|---:|---:|---:|---:|---:|
+| `BASE (σ = 0)` | `0.00e+00` | `0.00e+00` | `0` | `7.8146` | `1.6610` |
+| `pert #1` | `5.43e-06` | `8.23e-06` | `4` | `7.7962` | `1.6591` |
+| `pert #2` | `4.95e-06` | `8.24e-06` | `1` | `7.7480` | `1.6541` |
+| `pert #3` | `4.98e-06` | `8.22e-06` | `5` | `7.7470` | `1.6540` |
+| `pert #4` | `4.81e-06` | `8.25e-06` | `6` | `7.7149` | `1.6506` |
+| `pert #5` | `4.90e-06` | `8.23e-06` | `4` | `7.6641` | `1.6453` |
+| `pert #6` | `5.06e-06` | `8.24e-06` | `6` | `7.8023` | `1.6597` |
+| `pert #7` | `4.63e-06` | `8.24e-06` | `5` | `7.7193` | `1.6511` |
+| `pert #8` | `5.15e-06` | `8.24e-06` | `5` | `7.7021` | `1.6493` |
+| `pert #9` | `4.86e-06` | `8.25e-06` | `5` | `7.7383` | `1.6531` |
+| **Spread (All `10` runs)** | — | — | — | **`7.6641–7.8146` (range `0.1505`)** | **`1.6453–1.6610` (range `0.0157`)** |
+| **Mean ± Sample SD / Median [IQR]** | — | — | — | **`7.7447 ± 0.0480` / `7.7427` `[7.7160, 7.7842]`** | **`1.6537 ± 0.0050`** |
+
+*(Perturbed-9 only: `min = 7.6641`, `max = 7.8023`, `range = 0.1382 PPL`, `mean = 7.7369 ± 0.0438`.)* Even an `8.2e-6` relative perturbation on a single fixed seed and fixed batch order produces a **`0.1505 PPL` range (`0.0480` sample SD)** under `T5` ternary STE training — larger than every `0.01–0.08 PPL` difference between `PosDecay-Tanh`, `SteepSig-4×`, `AbsTanh`, `PureSigned`, `ComplexU1`, and `ZeroAngle` at `240` steps!
 
 **Strict Attribution Summary for `Pip-Cardputer`:**
-1. **Complex `U(1)` rotation on `TinyStories` LM — no clear effect established at 3 seeds:** On `50%` channels, `ComplexU1-50%` was slightly lower than `ZeroAngle-50%` on `3/3` seeds (`-0.02`, `-0.01`, `-0.04 PPL`; mean `7.97 ± 0.08` vs. `8.00 ± 0.07`). On `100%` channels, `ZeroAngle-100%` beat `ComplexU1-100%` on `2/3` seeds (`7.74` vs. `7.78`, `7.77` vs. `7.85`), while Seed `108` went the opposite way (`8.01` vs. `7.80`; mean `7.84 ± 0.12` vs. `7.81 ± 0.03`). With `n = 3` seeds and between-seed spread larger than the `0.03 PPL` mean gap, no clear effect is established.
-2. **Negative real decay (`a_t < 0`) on `TinyStories` LM — no clear effect established at 3 seeds:** Comparing `Pip-PureSigned-T5` (`tanh(k)`) against non-negative `Pip-AbsTanh-T5` (`|tanh(k)| ≥ 0`), `PureSigned` won `2/3` seeds at `240` steps (`7.79 ± 0.04` vs. `7.83 ± 0.02`; paired diffs `-0.04`, `+0.02`, `-0.09 PPL`) and split `1` win / `1` loss / `1` tie at `500` steps (`6.28 ± 0.06` vs. `6.31 ± 0.04`; paired diffs `+0.04`, `-0.13`, `0.00 PPL`). On **formal Parity (`Z₂`)**, however, direct `100%`-block testing (`Check 2D`) establishes a decisive separation: `100% PureSigned-T5` hits **`99.7 ± 0.4%` (`L64`) / `83.9 ± 15.8%` (`L128_last`)**, whereas `100% AbsTanh-T5` (`57.8%`) and `100% PosDecay-Tanh` (`57.6%`) fail near chance.
+1. **Complex `U(1)` rotation on `TinyStories` LM — no clear effect established at 3 seeds:** On `50%` channels, `ComplexU1-50%` was slightly lower than `ZeroAngle-50%` on `3/3` seeds (`-0.02`, `-0.01`, `-0.04 PPL`; mean `7.97 ± 0.08` vs. `8.00 ± 0.07`). On `100%` channels, `ZeroAngle-100%` beat `ComplexU1-100%` on `2/3` seeds (`7.74` vs. `7.78`, `7.77` vs. `7.85`), while Seed `108` went the opposite way (`8.01` vs. `7.80`; mean `7.84 ± 0.12` vs. `7.81 ± 0.03`). All differences lie well inside the single-seed `T5` perturbation spread (`0.048` SD / `0.151` range).
+2. **Negative real decay (`a_t < 0`) on `TinyStories` LM — no clear effect established at 3 seeds:** Comparing `Pip-PureSigned-T5` (`tanh(k)`) against non-negative `Pip-AbsTanh-T5` (`|tanh(k)| ≥ 0`), `PureSigned` won `2/3` seeds at `240` steps (`7.79 ± 0.04` vs. `7.83 ± 0.02`; paired diffs `-0.04`, `+0.02`, `-0.09 PPL`) and split `1` win / `1` loss / `1` tie at `500` steps (`6.28 ± 0.06` vs. `6.31 ± 0.04`; paired diffs `+0.04`, `-0.13`, `0.00 PPL`). On **formal Parity (`Z₂`)**, however, direct `100%`-block testing establishes a clear separation: `100% PureSigned-T5` hits **`99.7 ± 0.4%` (`L64`) / `83.8 ± 15.5%` balanced acc (`L128_last`, `0/5` constant)**, whereas `100% AbsTanh-T5` (`50.5%` BalAcc) and `100% PosDecay-Tanh` (`50.0%` BalAcc, `5/5` constant) are at chance.
 3. **What the 3-seed LM data actually establishes:** Swapping `minGRU`'s strictly positive candidate `g(hp) > 0` for signed `tanh(hp)` yields **`-0.20 PPL`** (`3/3` seeds) at both `240` steps (`8.11 → 7.91`, which is **`62.5%`** of `PureSigned`'s `-0.32 PPL` gain and **`71.4%`** of `AbsTanh`'s `-0.28 PPL` gain) and `500` steps (`6.55 → 6.35`, which is **`74.1%`** of `PureSigned`'s `-0.27 PPL` gain and **`83.3%`** of `AbsTanh`'s `-0.24 PPL` gain, in a longer-horizon check still far from convergence). Swapping `sigmoid(-k)` for `sigmoid(-4k)` or `|tanh(k)|` shifts the 3-seed mean by `-0.01` to `-0.08 PPL` at `240` steps and `-0.04 PPL` at `500` steps (`6.35 → 6.31`); because we did not log learned decay magnitudes `|a_t|` (and `sigmoid(-4k)` remains centered at `0.5` at `k = 0`), we do **not** claim a "faster-forgetting" mechanism.
 
-### 4.2 Audit 2 & Check 4 — Krohn-Rhodes `245`-Step Reset-Free Stress Test + Diagnostic Oracle `r_rev = 0` (5 Seeds)
+### 4.2 Audit 2, Check 4 & Round-2 Check 1 — Krohn-Rhodes `245`-Step Reset-Free Stress Test, `S₃` Flip `U² h` Audit & `Cayley` vs. `matrix_exp` (5 Seeds)
 
 Because Track 3B used `p_reset = 0.20`, the expected distance between resets was only `~5` steps even at `L = 256`. Stretching memory to rare resets (`p_rst = 0.02`, gap `~50`) and a **245-step reset-free dry run (`Dry245`)** overturned the Track 3B rollout ranking:
 
@@ -223,67 +239,88 @@ Because Track 3B used `p_reset = 0.20`, the expected distance between resets was
 |---|---:|---:|---:|---:|---|
 | **`S₃` (`6` states) + `4` Unlabeled Resets (`d = 6`)** | | | | | |
 | **`1. Unconstrained Matrix WFA` (`M ∈ R^{d×d}`)** | `94.0%` | `66.2 ± 9.1%` | **`75.4 ± 5.4%`** | **`22.4%`** | — |
-| `2. Krohn-Rhodes Original` *(Unreg `r`)* | `99.2%` | `55.0 ± 2.6%` | `27.1 ± 1.0%` | `16.2%` *(chance)* | `1.000` (`0.116 / 0.821`) |
-| `3. Krohn-Rhodes + Bimodal Reg` *(`λ·r(1-r)`)* | `99.4%` | `57.4 ± 3.1%` | `28.0 ± 1.2%` | `16.0%` *(chance)* | `1.000` (`0.098 / 0.912`) |
-| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` | `99.5%` | `68.2 ± 8.6%` | `35.6 ± 5.5%` | `16.5%` *(chance)* | `1.000` (`0.098 / 0.912`) |
+| `2. Krohn-Rhodes Original` *(Cayley, Unreg `r`)* | `99.2%` | `55.0 ± 2.6%` | `27.1 ± 1.0%` | `16.2%` *(chance)* | `1.000` (`0.116 / 0.821`) |
+| `3. Krohn-Rhodes + Bimodal Reg` *(Cayley, `λ·r(1-r)`)* | `99.4%` | `57.4 ± 3.1%` | `28.0 ± 1.2%` | `16.0%` *(chance)* | `1.000` (`0.098 / 0.912`) |
+| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` *(Cayley)* | `99.5%` | `68.2 ± 8.6%` | `35.6 ± 5.5%` | `16.5%` *(chance)* | `1.000` (`0.098 / 0.912`) |
 | **`A₅` (`60` states) + `4` Unlabeled Resets (`d = 8`)** | | | | | |
 | **`1. Unconstrained Matrix WFA` (`M ∈ R^{d×d}`)** | `87.7%` | `47.0 ± 23.1%` | **`59.6 ± 31.5%`** | **`45.8%`** | — |
-| `2. Krohn-Rhodes Original` *(Unreg `r`)* | `92.3%` | `38.0 ± 11.0%` | `12.1 ± 3.1%` | `2.0%` *(chance)* | `1.000` (`0.079 / 0.925`) |
-| `3. Krohn-Rhodes + Bimodal Reg` *(`λ·r(1-r)`)* | `92.6%` | `39.3 ± 11.4%` | `12.5 ± 3.3%` | `2.1%` *(chance)* | `1.000` (`0.073 / 0.944`) |
-| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` | `91.8%` | `51.9 ± 17.9%` | `22.6 ± 8.6%` | `2.8%` *(chance)* | `1.000` (`0.073 / 0.944`) |
+| `2. Krohn-Rhodes Original` *(Cayley, Unreg `r`)* | `92.3%` | `38.0 ± 11.0%` | `12.1 ± 3.1%` | `2.0%` *(chance)* | `1.000` (`0.079 / 0.925`) |
+| `3. Krohn-Rhodes + Bimodal Reg` *(Cayley, `λ·r(1-r)`)* | `92.6%` | `39.3 ± 11.4%` | `12.5 ± 3.3%` | `2.1%` *(chance)* | `1.000` (`0.073 / 0.944`) |
+| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` *(Cayley)* | `91.8%` | `51.9 ± 17.9%` | `22.6 ± 8.6%` | `2.8%` *(chance)* | `1.000` (`0.073 / 0.944`) |
 
-#### Check 4 — DIAGNOSTIC ONLY: Training KR with True Labels Clamped (`r = 0` on Reversible Tokens, 5 Seeds)
+#### Check 4 & Round-2 Check 1 — DIAGNOSTIC ONLY (True-Label Gate): `Cayley` vs. `matrix_exp` & Order-2 Flip `U² h` Audit (5 Seeds)
 
-To test our initial hypothesis that `r_rev ≈ 0.08–0.11` additive leakage during training caused the `Dry245` collapse, we trained the same Cayley `SO(d)` cell with **true reversible/reset token labels clamped during training** (`benchmark_audit_followup.py --only kr_oracle`, diagnostic only — NOT an unsupervised method):
+*Status of the `Dry245` collapse cause: **open** for the full unsupervised system.* To probe why `Cayley` failed `Dry245` even after clamping `r_rev = 0` with true labels (`Check 4`), we audited `U² h` on visited states for every order-2 flip token (`S₃`: `tok1=(0 1)`, `tok2=(1 2)`, `tok3=(0 2)`; `A₅`: `tok5=(0 1)(2 3)`) and compared **`Cayley` (`(I-A)(I+A)^{-1}`, which cannot attain eigenvalue `-1` at finite `A`)** directly against **`torch.linalg.matrix_exp(A)` (surjective onto `SO(d)`, attaining `-1` pairs at finite `||A||`)** using identical true-label gates (`benchmark_audit_round2.py --only kr_cayley_exp`):
 
 | Model (`5` Seeds, Trained `L ≤ 16`, `p_rst = 0.20`, Eval `L = 256`) | `p20` (gap `~5`) | `p02` (gap `~50`) | **`Dry245` All** | **`Dry245` Last** |
 |---|---:|---:|---:|---:|
 | **`S₃` (`6` states) + `4` Resets (`d = 6`)** | | | | |
-| `1. Unconstrained Matrix WFA` *(Unsupervised Ref)* | `94.0%` | `66.2 ± 9.1%` | **`75.4 ± 5.4%`** | **`22.4%`** |
-| `2. Unsupervised KR` *(Learned `r`, Ref)* | `99.2%` | `55.0 ± 2.6%` | `27.1 ± 1.0%` | `16.2%` |
-| `3. [DIAGNOSTIC] Oracle r_rev=0` *(`r_rst` learned)* | `99.4%` | **`71.3 ± 3.2%`** | `37.3 ± 2.1%` | `15.4%` *(chance)* |
-| `4. [DIAGNOSTIC] Oracle r_rev=0 & r_rst=1` *(Exact)* | `99.3%` | `69.6 ± 2.9%` | `36.7 ± 2.7%` | `16.9%` *(chance)* |
+| `1. Unconstrained Matrix WFA` *(Unsupervised Ref)* | `94.0%` | `66.2 ± 9.1%` | `75.4 ± 5.4%` | `22.4%` |
+| `2. [DIAG] Cayley + Oracle r_rev=0` *(`r_rst` learned)* | `99.4%` | `71.3 ± 3.2%` | `37.3 ± 2.1%` | `15.4%` *(chance)* |
+| **`3. [DIAG] matrix_exp + Oracle r_rev=0`** *(`r_rst` learned)* | **`100.0%`** | **`97.8 ± 2.8%`** | **`88.0 ± 13.9%`** | **`72.5%`** |
+| `4. [DIAG] Cayley + Oracle r_rev=0 & r_rst=1` *(Exact)* | `99.3%` | `69.6 ± 2.9%` | `36.7 ± 2.7%` | `16.9%` *(chance)* |
+| **`5. [DIAG] matrix_exp + Oracle r_rev=0 & r_rst=1`** *(Exact)* | **`100.0%`** | **`98.2 ± 2.1%`** | **`86.1 ± 12.5%`** | **`68.6%`** |
 | **`A₅` (`60` states) + `4` Resets (`d = 8`)** | | | | |
-| `1. Unconstrained Matrix WFA` *(Unsupervised Ref)* | `87.7%` | `47.0 ± 23.1%` | **`59.6 ± 31.5%`** | **`45.8%`** |
-| `2. Unsupervised KR` *(Learned `r`, Ref)* | `92.3%` | `38.0 ± 11.0%` | `12.1 ± 3.1%` | `2.0%` |
-| `3. [DIAGNOSTIC] Oracle r_rev=0` *(`r_rst` learned)* | `95.2%` | `59.4 ± 18.0%` | `24.7 ± 8.7%` | `2.7%` *(chance)* |
-| `4. [DIAGNOSTIC] Oracle r_rev=0 & r_rst=1` *(Exact)* | `98.8%` | **`68.0 ± 6.6%`** | `29.3 ± 4.0%` | `3.7%` *(chance)* |
+| `1. Unconstrained Matrix WFA` *(Unsupervised Ref)* | `87.7%` | `47.0 ± 23.1%` | `59.6 ± 31.5%` | `45.8%` |
+| `2. [DIAG] Cayley + Oracle r_rev=0` *(`r_rst` learned)* | `95.2%` | `59.4 ± 18.0%` | `24.7 ± 8.7%` | `2.7%` *(chance)* |
+| **`3. [DIAG] matrix_exp + Oracle r_rev=0`** *(`r_rst` learned)* | **`99.8%`** | **`93.3 ± 4.9%`** | **`77.5 ± 8.1%`** | **`58.5%`** |
+| `4. [DIAG] Cayley + Oracle r_rev=0 & r_rst=1` *(Exact)* | `98.8%` | `68.0 ± 6.6%` | `29.3 ± 4.0%` | `3.7%` *(chance)* |
+| **`5. [DIAG] matrix_exp + Oracle r_rev=0 & r_rst=1`** *(Exact)* | **`99.7%`** | **`94.5 ± 9.0%`** | **`87.0 ± 15.5%`** | **`76.2%`** |
 
-**Retraction of Both Track 3B Long-Horizon Rollout AND Our Premature `r_rev`-Leakage-Only Explanation:** Unsupervised token separation (`1.000 AUROC`) holds, **but** when memory is stretched to `245` reset-free steps, coupled `(1 - r)U + r·v` collapses to chance (`16.2%` `S₃` / `2.0%` `A₅`). Crucially, **Check 4 falsifies blaming `r_rev` leakage alone**: clamping `r_rev = 0` (and even exact `r_rev = 0, r_rst = 1`) during training substantially improves medium-range `p02` (`S₃: 55.0% → 71.3%`; `A₅: 38.0% → 68.0%`, beating WFA's `47.0%`), **yet `Dry245` STILL collapses to near-chance on the final step (`16.9%` `S₃` / `3.7%` `A₅`), far behind unsupervised `Unconstrained WFA` (`75.4%` / `59.6%`, `last = 45.8%`)**. Thus the Cayley `SO(d)` parameterization itself (residual continuous rotation drift under short-gap `L ≤ 16` training, plus its `det = +1` / unit-sphere restriction) is a deeper bottleneck on `Dry245` than `r_rev` leakage alone.
+#### Order-2 Flip Token `U² h` Audit on Visited States (`5` Seeds Each; `near +h` = `cos > 0.90`, `near -h` = `cos < -0.90`, else `neither`)
 
-### 4.3 Audit 3 & Check 3 — Equal Restart Budgets & Train-Only Selection (`HyperCube` vs. `Dodec-SU(2)`, 5 Fresh Seeds `[100..104]`)
+| Diagnostic Model & Order-2 Flip Token | `cos(U²h, h)` | `\|\|U²h - h\|\|/\|\|h\|\|` | `\|\|U²h + h\|\|/\|\|h\|\|` | `min \|eig(U) + 1\|` | `\|\|A\|\|_F` | **Seed Verdict (`+h / -h / neither`)** |
+|---|---:|---:|---:|---:|---:|---:|
+| **`S₃` — Cayley + Oracle `r_rev=0` (`r_rst` learned)** | | | | | | |
+| `tok1 = (0 1)` | `+0.836 ± 0.025` | `0.548` | `1.915` | `0.306` | `9.90` | `0 / 0 / 5` *(all neither)* |
+| `tok2 = (1 2)` | `+0.840 ± 0.035` | `0.539` | `1.918` | `0.307` | `9.93` | `0 / 0 / 5` *(all neither)* |
+| `tok3 = (0 2)` | `+0.826 ± 0.022` | `0.567` | `1.910` | `0.326` | `9.65` | `0 / 0 / 5` *(all neither)* |
+| **`S₃` — `matrix_exp` + Oracle `r_rev=0` (`r_rst` learned)** | | | | | | |
+| `tok1 = (0 1)` | `+0.948 ± 0.027` | `0.273` | `1.974` | **`0.008`** | `5.34` | **`5 / 0 / 0`** *(near +h)* |
+| `tok2 = (1 2)` | `+0.942 ± 0.034` | `0.295` | `1.970` | **`0.011`** | `5.10` | **`4 / 0 / 1`** *(s42: `+0.89`)* |
+| `tok3 = (0 2)` | `+0.961 ± 0.021` | `0.244` | `1.980` | **`0.013`** | `4.85` | **`5 / 0 / 0`** *(near +h)* |
+| **`S₃` — Cayley + Oracle `r_rev=0 & r_rst=1`** | | | | | | |
+| `tok1 = (0 1)` | `+0.852 ± 0.007` | `0.526` | `1.924` | `0.304` | `10.57` | `0 / 0 / 5` *(all neither)* |
+| `tok2 = (1 2)` | `+0.851 ± 0.015` | `0.528` | `1.924` | `0.317` | `10.42` | `0 / 0 / 5` *(all neither)* |
+| `tok3 = (0 2)` | `+0.836 ± 0.020` | `0.553` | `1.915` | `0.324` | `10.23` | `0 / 0 / 5` *(all neither)* |
+| **`S₃` — `matrix_exp` + Oracle `r_rev=0 & r_rst=1`** | | | | | | |
+| `tok1 = (0 1)` | `+0.929 ± 0.056` | `0.306` | `1.964` | **`0.009`** | `5.27` | `3 / 0 / 2` *(s42/45: `+0.86`)* |
+| `tok2 = (1 2)` | `+0.932 ± 0.063` | `0.291` | `1.965` | **`0.012`** | `5.30` | `3 / 0 / 2` *(s45/46: `+0.88/+0.84`)* |
+| `tok3 = (0 2)` | `+0.934 ± 0.040` | `0.305` | `1.966` | **`0.012`** | `4.95` | `3 / 0 / 2` *(s42/45: `+0.89`)* |
+| **`A₅` — Involution `tok5 = (0 1)(2 3)`** | | | | | | |
+| `Cayley + Oracle r_rev=0` / `r_rev=0 & r_rst=1` | `+0.875` / `+0.872` | `0.480` / `0.486` | `1.936` / `1.935` | `0.339` / `0.308` | `10.81` / `11.89` | `0/0/5` & `0/0/5` *(all neither)* |
+| **`matrix_exp` + Oracle `r_rev=0` / `r_rev=0 & r_rst=1`** | **`+0.999`** / **`+0.994`** | **`0.031`** / **`0.071`** | `2.000` / `1.997` | **`0.007`** / **`0.002`** | `6.28` / `6.02` | **`5/0/0`** & **`5/0/0`** *(all near +h)* |
 
-In Track 3A above, selecting `d = 3, reg = 0.5` via a sweep on Seed 42's held-out set leaked minimal irrep dimension and regularization strength. Our first clean rerun (`benchmark_claude_audit_controls.py --only hypercube_cv`) fixed test-set leakage, **but** still gave `Dodec-SU(2)` `3` train-only restarts while giving `HyperCube-Fixed` and `HyperCube-CV` only `1` restart — and used the ambiguous label `Snap-L1000`.
+**What This Establishes vs. What Remains Open on `Dry245`:**
+- **Established (under the true-label diagnostic gate):** Every `S₃` flip token (`30/30` seed-token pairs across both oracle gates) and `A₅`'s involution (`10/10`) failed under `Cayley` with `U² h` classified as **`neither`** (`cos ≈ +0.83–0.87`, `min |eig + 1| ≈ 0.30–0.34`, `||A|| ≈ 9.6–11.9`): because `Cayley` cannot reach eigenvalue `-1` at finite `A`, every flip stops ~`18°` short of `180°` and accumulates drift on `Dry245`. Swapping only `Cayley → matrix_exp` allows `SO(d)` to hit `-1` pairs (`min |eig + 1| = 0.002–0.013` at `||A|| ≈ 4.9–6.3`), brings `U² h` near `+h` (`cos = +0.93–0.96` on `S₃`, `+0.994–0.999` on `A₅`), and raises `Dry245` by **`+49%` to `+58%`** (`S₃`: `37.3% → 88.0%`, last `15.4% → 72.5%`; `A₅`: `29.3% → 87.0%`, last `3.7% → 76.2%`).
+- **Still open:** (1) Even with `matrix_exp` and the exact true-label gate, `Dry245` is `~86–88%` (`last ~69–76%`), not `100%` — residual drift under short-gap `L ≤ 16` training remains; and (2) **unsupervised** `matrix_exp` KR (with learned reset gate `r`) has not yet been tested here, so the full `Dry245` behavior of unsupervised KR remains open.
 
-In **`benchmark_audit_followup.py --only hc_equal`**, we evaluate **strictly equal final-fit restart budgets (`1-Restart` AND `3-Restarts`, train-only loss selection, ZERO test peeking)** for ALL three models (`HyperCube-Fixed`, `HyperCube-CV`, and `Dodec-SU(2)`) on the exact same 5 fresh unseen seeds `[100..104]`:
-- **Train-only selection:** For `HyperCube-CV`, `(d ∈ {3,4,5,6}, reg ∈ {0.1,0.5})` is selected strictly on an internal 80/20 split inside the 75% training pairs *(note: this internal 8-config search uses extra tuning compute on top of the final `1`- or `3`-restart fits, while `HyperCube-Fixed` and `Dodec-SU(2)` run only the `1` or `3` final fits)*. Across restarts, `HyperCube` selects the lowest training objective `CE(g_tr, s_tr) + 0.1 * reg_loss()`, and `Dodec-SU(2)` selects the lowest training `CE(g_tr, s_tr)`.
-- **Explicit definition of `Table-L1000` (formerly labeled `Snap-L1000`):** Computed by [`discrete_table_rollout_acc`](./benchmark_claude_audit_controls.py#L394-L402). It evaluates each model's full `n_gen × n_state` greedy 1-step state lookup table `nxt[g, s] = argmax(model.step_logits(g, s))` across all `(g, s)` pairs (both observed training and held-out pairs), then iterates `st = nxt[x_t, st]` for `1,000` steps — snapping to the single argmax discrete state ID at every step. It does **NOT** snap `Dodec-SU(2)` quaternions onto the `2I` 600-cell lattice (and does **NOT** project `HyperCube` matrices onto `O(d)`).
+### 4.3 Audit 3, Check 3 & Round-2 Check 3 — Per-Fit Success Over Many Fits (`HyperCube` vs. `Dodec-SU(2)`, `10` Fresh Splits `[100..109]`)
 
-| Model (`25%` Unseen Pairs, 5 Fresh Seeds `[100..104]`, Train-Only Selection) | **Held-Out `25%`** | **`Cont-L1000`** | **`Table-L1000`** |
-|---|---:|---:|---:|
-| **`A₅` (`60` states × `12` gens, `180` pairs held out)** | | | |
-| *(Internal `HyperCube-CV` picks: `d=3,r=0.1` (`3/5`), `d=4,r=0.1` (`1/5`), `d=3,r=0.5` (`1/5`))* | | | |
-| `0. GenericDiscrete-FSA` *(No structure, ref)* | `1.7 ± 0.5%` | `1.6%` (`0/5`) | `1.6%` (`0/5`) |
-| `1. HyperCube-Fixed (d=6, reg=0.5)` **`[1-Restart]`** | `72.0 ± 11.8%` | `1.7%` (`0/5`) | `1.6%` (`0/5`) |
-| `2. HyperCube-Fixed (d=6, reg=0.5)` **`[3-Restarts]`** | `73.2 ± 7.8%` | `2.0%` (`0/5`) | `0.9%` (`0/5`) |
-| `3. HyperCube-CV (Train-Val ONLY)` **`[1-Restart]`** | **`82.0 ± 12.7%`** | `21.3%` (`1/5`) | `20.7%` (`1/5`) |
-| `4. HyperCube-CV (Train-Val ONLY)` **`[3-Restarts]`** | **`94.8 ± 8.6%`** | **`47.2%` (`2/5`)** | **`60.4%` (`3/5`)** |
-| `5. Dodec-SU(2) (Hardcoded SO(3))` **`[1-Restart]`** | `57.6 ± 34.7%` | `40.8%` (`2/5`) | `41.0%` (`2/5`) |
-| **`6. Dodec-SU(2) (Hardcoded SO(3))` `[3-Restarts]`** | **`100.0 ± 0.0%`** | **`98.5%` (`4/5`)** | **`100.0%` (`5/5`)** |
-| **`S₅` (`120` states × `8` gens, `240` pairs held out — Odd Swaps)** | | | |
-| *(Internal `HyperCube-CV` picks: `d=5,r=0.1` (`2/5`), `d=3,r=0.1` (`2/5`), `d=6,r=0.1` (`1/5`))* | | | |
-| `0. GenericDiscrete-FSA` *(No structure, ref)* | `0.6 ± 0.2%` | `0.8%` (`0/5`) | `0.8%` (`0/5`) |
-| `1. HyperCube-Fixed (d=6, reg=0.5)` **`[1-Restart]`** | `63.5 ± 4.4%` | `0.8%` (`0/5`) | `1.3%` (`0/5`) |
-| `2. HyperCube-Fixed (d=6, reg=0.5)` **`[3-Restarts]`** | `63.8 ± 3.6%` | `0.4%` (`0/5`) | `0.9%` (`0/5`) |
-| `3. HyperCube-CV (Train-Val ONLY)` **`[1-Restart]`** | `65.9 ± 7.5%` | `0.7%` (`0/5`) | `0.6%` (`0/5`) |
-| **`4. HyperCube-CV (Train-Val ONLY)` `[3-Restarts]`** | **`68.1 ± 9.0%`** | `0.6%` (`0/5`) | `0.7%` (`0/5`) |
-| `5. Dodec-SU(2) (Hardcoded SO(3))` **`[1-Restart]`** | `31.2 ± 14.1%` | `1.0%` (`0/5`) | `1.1%` (`0/5`) |
-| `6. Dodec-SU(2) (Hardcoded SO(3))` **`[3-Restarts]`** | `49.3 ± 10.2%` | `0.7%` (`0/5`) | `0.6%` (`0/5`) |
+In Track 3A above, selecting `d = 3, reg = 0.5` via a sweep on Seed 42's held-out set leaked minimal irrep dimension and regularization strength. Subsequent reruns exposed two further methodological issues:
+1. **Why same-seed `[100..104]` results changed between `Audit 3` and `Check 3`:** Although both scripts generated identical `75/25` splits (`seed * 199 + n_state`) and identical internal CV picks (`seed * 7 + d_c`, `900` epochs), `Audit 3` ([`benchmark_claude_audit_controls.py#L499-L519`](./benchmark_claude_audit_controls.py#L499-L519)) initialized `HyperCube`'s final fit with PyTorch RNG `seed` (`100..104`) and ran mismatched epochs (`1600` Fixed, `1800` CV, `1500` Dodec), whereas `Check 3` ([`benchmark_audit_followup.py#L285`](./benchmark_audit_followup.py#L285)) initialized restart `r` with `seed * 17 + r * 31` (`1700..1768` for `r = 0`) and unified all models to `1600` epochs. Different initial weights on only `5` fits moved `HyperCube-CV [1-Restart]` from `77.1% → 82.0%` (`A₅`) and `56.8% → 65.9%` (`S₅`), and changing `Dodec` from `1500 → 1600` epochs shifted `Cont-L1000` from `98.4% → 98.5%`.
+2. **`Table-L1000` (formerly `Snap-L1000`) is NOT independent evidence:** Computed by [`discrete_table_rollout_acc`](./benchmark_claude_audit_controls.py#L394-L402), it builds `nxt[g, s] = argmax(step_logits(g, s))` across all `n_gen × n_state` pairs and iterates it for `1,000` steps (it does **not** snap quaternions to `2I`). Because `1,000` random steps visit virtually every pair, **`Table-L1000 > 95%` agreed `240 / 240` times (`100.0%` exact identity: `150/150` on `A₅`, `90/90` on `S₅`) with exact 1-step table recovery (`HO25% == 100%` AND `Train == 100%`)**. We therefore report `HO25%` (`> 95%` and `== 100%`) and continuous `Cont-L1000` as the two distinct metrics, and do not count `Table-L1000` as independent evidence.
 
-**Revised Verdict on Group Discovery (`HyperCube` vs. `Dodec-SU(2)`):** Giving `HyperCube-CV` the same `3`-restart train-only budget as `Dodec-SU(2)` substantially changes our earlier `Audit 3` conclusion:
-- **At equal `1-Restart` on `A₅`:** `HyperCube-CV` beats `Dodec-SU(2)` on Held-Out `25%` (`82.0%` vs. `57.6%`), while `Dodec-SU(2)` leads on `L=1000` (`2/5` vs. `1/5`).
-- **At equal `3-Restarts` on `A₅`:** `HyperCube-CV` jumps from `82.0%` (`1/5`) to **`94.8 ± 8.6%` Held-Out, `47.2%` (`2/5`) `Cont-L1000`, and `60.4%` (`3/5`) `Table-L1000`** with ZERO group prior and ZERO test-set peeking — proving structure-agnostic `HyperCube-CV` *can* solve `L=1,000` on `A₅` without test leakage when given equal restarts. Prior-known `Dodec-SU(2)` still retains a clear reliability margin on `A₅` (`100.0%` HO, `98.5%` (`4/5`) `Cont-L1000`, `100.0%` (`5/5`) `Table-L1000`).
-- **On odd-swap `S₅`:** `HyperCube-CV` outperforms `Dodec-SU(2)` by **`+34.7%`** at `1-Restart` (`65.9%` vs. `31.2%`) and **`+18.8%`** at `3-Restarts` (`68.1%` vs. `49.3%`), while neither model solves `S₅` `L=1,000` (`0/5`).
+#### Round-2 Check 3 — Per-Fit Success Across Many Independent Fits (`benchmark_audit_round2.py --only hc_manyfits`, All Final Fits = `1,600` Epochs)
+
+Across **`10` fresh unseen splits `[100..109]`**, we run **`5` independent random-init fits/split on `A₅` (`50` fits/model)** and **`3` fits/split on `S₅` (`30` fits/model)**. *(Note on tuning budget: `HyperCube-CV` runs an 8-config internal 80/20 split inside the 75% training set once per split before its independent final fits, whereas `HyperCube-Fixed` and `Dodec-SU(2)` have fixed hyperparameters.)*
+
+| Model (`10` Splits `[100..109]`, Identical `1,600`-Epoch Final Fits) | **Per-Fit `HO > 95%`** *(95% Wilson CI)* | **Per-Fit `HO = 100%`** | **Per-Fit `Cont-L1000 > 95%`** *(95% Wilson CI)* | **Per-Fit `HO25%` Median `[IQR]` / Mean** | **Train-Only Best-of-`K` (`10` Splits): `HO > 95%` / `Cont > 95%`** |
+|---|---:|---:|---:|---:|---:|
+| **`A₅` (`60` states × `12` gens, `50` fits/model; `CV` picked `d=3` on `9/10` splits)** | | | | | |
+| `1. HyperCube-Fixed (d=6, reg=0.5)` | `0/50` (`0.0%`, `[0.0, 7.1]`) | `0/50` | `0/50` (`0.0%`, `[0.0, 7.1]`) | `73.9% [66.9, 79.9]` / `73.7%` | `0/10` (`78.8%`) / `0/10` (`1.6%`) |
+| `2. HyperCube-CV (Train-Val ONLY)` | **`25/50` (`50.0%`, `[36.6, 63.4]`)** | `18/50` (`36.0%`) | `15/50` (`30.0%`, `[19.1, 43.8]`) | **`95.0% [83.5, 100.0]` / `88.5%`** | `10/10` (`99.6%`) / `7/10` (`70.2%`) |
+| `3. Dodec-SU(2) (Hardcoded SO(3))` | **`25/50` (`50.0%`, `[36.6, 63.4]`)** | `25/50` (`50.0%`) | `25/50` (`50.0%`, `[36.6, 63.4]`) | `75.0% [25.4, 100.0]` / `64.2%` | `9/10` (`93.2%`) / `9/10` (`90.1%`) |
+| **`S₅` (`120` states × `8` gens, `30` fits/model — Odd Swaps)** | | | | | |
+| `1. HyperCube-Fixed (d=6, reg=0.5)` | `0/30` (`0.0%`, `[0.0, 11.4]`) | `0/30` | `0/30` (`0.0%`, `[0.0, 11.4]`) | **`63.3% [59.7, 65.3]` / `62.3%`** | `0/10` (`61.2%`) / `0/10` (`0.7%`) |
+| `2. HyperCube-CV (Train-Val ONLY)` | `0/30` (`0.0%`, `[0.0, 11.4]`) | `0/30` | `0/30` (`0.0%`, `[0.0, 11.4]`) | `61.9% [53.3, 66.3]` / `58.7%` | `0/10` (`64.0%`) / `0/10` (`0.9%`) |
+| `3. Dodec-SU(2) (Hardcoded SO(3))` | `0/30` (`0.0%`, `[0.0, 11.4]`) | `0/30` | `0/30` (`0.0%`, `[0.0, 11.4]`) | `29.2% [23.0, 36.7]` / `30.7%` | `0/10` (`36.6%`) / `0/10` (`1.0%`) |
+
+*(Concordance check: `Table-L1000 > 95%` was `0/50`, `18/50`, `25/50` on `A₅` and `0/30`, `0/30`, `0/30` on `S₅`, matching `HO = 100% & Train = 100%` on `240/240` fits.)*
+
+**Settled Verdict on Group Discovery (`HyperCube` vs. `Dodec-SU(2)`):**
+- **On `A₅` (`50` independent fits/model):** We drop our earlier `"clear margin"` claim. Structure-agnostic `HyperCube-CV` (zero group prior, discovering `d = 3` on `9/10` splits) **ties hardcoded `Dodec-SU(2)` at `25/50` (`50.0%`) on per-fit `HO > 95%`** and achieves higher per-fit median/mean `HO25%` (`95.0% / 88.5%` vs. `75.0% / 64.2%`, because `Dodec-SU(2)` is sharply bimodal — either `100%` or trapped around `~25–30%`). On continuous `Cont-L1000 > 95%`, `Dodec-SU(2)` solves more individual fits (`25/50 = 50.0%`, CI `[36.6, 63.4]`) than `HyperCube-CV` (`15/50 = 30.0%`, CI `[19.1, 43.8]`), with overlapping 95% intervals (`9/10` vs. `7/10` splits under train-only best-of-5). Without CV dimension discovery (`HyperCube-Fixed, d = 6`), per-fit success is `0/50`.
+- **On odd-swap `S₅` (`30` independent fits/model):** Neither method solves `HO > 95%` or `Cont-L1000` (`0/30` each), while `HyperCube-Fixed` (`62.3%` mean HO) and `HyperCube-CV` (`58.7%`) remain well above structurally mismatched `Dodec-SU(2)` (`30.7%`).
 
 ---
 
@@ -313,9 +350,20 @@ python3 benchmark_claude_audit_controls.py --only pip_controls --subset long --s
 python3 benchmark_claude_audit_controls.py --only kr_stretch
 python3 benchmark_claude_audit_controls.py --only hypercube_cv
 
-# 5-Point Peer-Review Follow-Up: Complex-50% Scan Diff, Direct 100% PureSigned Parity, Diagnostic Oracle r_rev=0 KR & Equal-Restart HyperCube vs Dodec
+# Peer-Review Follow-Up Round 1: Complex-50% Scan Diff, Direct 100% PureSigned Parity, Diagnostic Oracle r_rev=0 KR & Equal-Restart HyperCube vs Dodec
 python3 benchmark_audit_followup.py --only diff_c50
 python3 benchmark_audit_followup.py --only pure_parity
 python3 benchmark_audit_followup.py --only kr_oracle
 python3 benchmark_audit_followup.py --only hc_equal --group all
+
+# Peer-Review Follow-Up Round 2: S_3/A_5 Flip U^2 h + Cayley vs matrix_exp, 10-Repeat Pip Perturbation Spread, Many-Fit HyperCube vs Dodec & Final-Step Parity Class Shares
+python3 benchmark_audit_round2.py --only kr_cayley_exp
+python3 benchmark_audit_round2.py --only pip_perturb
+python3 benchmark_audit_round2.py --only hc_manyfits --group a5 --splits 100,101,102,103,104 --save-json a5_s1.json
+python3 benchmark_audit_round2.py --only hc_manyfits --group a5 --splits 105,106,107,108,109 --save-json a5_s2.json
+python3 benchmark_audit_round2.py --only hc_merge --merge-jsons a5_s1.json,a5_s2.json
+python3 benchmark_audit_round2.py --only hc_manyfits --group s5 --splits 100,101,102,103,104 --save-json s5_s1.json
+python3 benchmark_audit_round2.py --only hc_manyfits --group s5 --splits 105,106,107,108,109 --save-json s5_s2.json
+python3 benchmark_audit_round2.py --only hc_merge --merge-jsons s5_s1.json,s5_s2.json
+python3 benchmark_audit_round2.py --only parity_shares
 ```
