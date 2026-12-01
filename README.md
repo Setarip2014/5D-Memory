@@ -63,6 +63,19 @@ See **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** f
 
 ---
 
+## State-Tracking Limits, `Pip-Cardputer` Eigenvalues & Unsupervised Krohn-Rhodes Discovery
+
+See **[`KROHN_RHODES_AND_STATE_TRACKING.md`](./KROHN_RHODES_AND_STATE_TRACKING.md)** for a three-track deep dive directly testing `arXiv:2603.01959`, `arXiv:2411.12537` (Grazzi et al.), `arXiv:2402.17002` (HyperCube), and `arXiv:2602.07599` (Rational Transductors):
+
+1. **Track 1 — `S₃` Learning Gap & `A₅` Finite-Depth Wall (`arXiv:2603.01959`, 5 Seeds):** Decoupling `(a, b)` + `h₀=1` + unbiased angle `e^{iθ}` lifts 2-layer Complex-`U(1)` on `S₃` from `45.1% → 99.9%` at `L=16`, and linear probing verifies gradient descent discovers the exact Krohn-Rhodes split (**`Layer-1 Z₂ Parity = 100.0 ± 0.0%`**); `L=256` still collapses (`18.1%`) due to **`1.75°/step` residual Layer-1 phase drift**. On non-solvable `A₅`, Complex-`U(1)` fails at **Depth 1, 2, AND 4 (`1.6–2.0%` at `L=256`, `0/15` seeds)**, while **`1-Layer Continuous Quat-SU(2)` (ZERO hardcoded `2I` lattice!) hits `100.0 ± 0.0%` through `L=256` (`5/5` seeds)**.
+2. **Track 2 — `Pip-Cardputer` Eigenvalue Staircase & `TinyStories` Causal Decomposition (`arXiv:2411.12537`):** In `Pip T5` ternary weights, `PosReal (0,1)` solves Flip-Flop (`100%`) only; `SignedReal (-1,1)` unlocks Parity (`99.2%` L64 / `87.0%` L128); `Complex-U(1)` & `Quat-SU(2)` unlock Mod-3 (`86.9% / 87.4%` L64). **Major confounder caught on `TinyStories` (3 seeds, `~114 KB` Flash):** `Pip-PosDecay-Tanh-T5` (`a ∈ (0,1)` + signed `tanh(hp)`) captures **~63%** of the win (`8.11 → 7.91 PPL`, `-0.20`), and **`Pip-PureSigned-T5` (`a = tanh(k) ∈ (-1,1)`, `v = tanh(hp)`) wins `#1` overall (`7.79 ± 0.04 PPL`, `-0.32 PPL`, `3/3` seeds, zero complex/quat ops, faster than Baseline on ESP32-S3!)**.
+3. **Track 3 — Unsupervised Group Discovery, Krohn-Rhodes Routing & Pre-Registered Alarm:**
+   - **`HyperCube-Orthogonal` (`d=3`, ZERO group prior!)** beats `Dodec-SU(2)` on `25%` held-out `A₅` (`94.1%` vs `70.9%`), **ties** it at `L=1000` (`60.2%`, `3/5` vs `60.5%`, `3/5`), and beats it on odd-swap `S₅` (`64.8%` vs `34.9%`) — narrowing Pillar 1.
+   - **Autonomous Krohn-Rhodes routing** (`(1-r)U + r·v, U ∈ SO(d)`) on unlabeled streams mixing reversible permutations + erasing resets achieves **`1.000 AUROC` (`10/10` runs)** unsupervised separation (`r_rev=0.085–0.120` vs `r_rst=0.819–0.919`) and beats unconstrained WFAs at `L=256` (`99.2%` vs `94.9%` on `S₃`; `91.7%` vs `79.4%` on `A₅`).
+   - **Naive pre-registered mismatch cutoff falsified:** Sequence-closure discrete-`2I` snapping raises ranking to `AUROC = 0.900` (from `0.750` 1-step), **but** single-run optimization traps on valid subgroups (`Calib Z_5 = 58.5%`) force the frozen cutoff (`61.5%`) above `4/5` true mismatches (`TPR = 20%`).
+
+---
+
 ## Quick Start
 
 ```bash
@@ -100,6 +113,13 @@ python3 benchmark_hyperdodec_pathC_thinking_mesh.py --only all --seeds 3 --epoch
 python3 benchmark_cardputer_1m_synthesis.py --only all --seeds 3 --lm-steps 240 --st-steps 260
 python3 benchmark_dodec_hodge_vef.py --only all --seeds 5 --lm-seeds 3
 python3 benchmark_dodec_9x9_mountain_tda.py --only all --seeds 5 --epochs 30 --batch-size 128
+
+# 8. Reproduce State-Tracking Limits, Pip-Cardputer Eigenvalues & Unsupervised Krohn-Rhodes Discovery
+python3 benchmark_track1_s3_gap_and_a5.py --only all --seeds 5
+python3 benchmark_track2_pip_eigenvalues.py --only formal --seeds 5 --steps 300
+python3 benchmark_track2_pip_eigenvalues.py --only lm --seed-list 42,108,777 --lm-steps 240
+python3 benchmark_track3_krohn_rhodes_discovery.py --only all --seeds 5
+python3 benchmark_track3_krohn_rhodes_discovery.py --only 3c_seq --seeds 5
 ```
 
 ### Run with Dolphin Mistral (Ollama)
@@ -119,6 +139,7 @@ python3 hypercortex_memory.py \
 
 ## Documentation & Files
 
+- **[`KROHN_RHODES_AND_STATE_TRACKING.md`](./KROHN_RHODES_AND_STATE_TRACKING.md)** — **State-Tracking Limits, `Pip-Cardputer` Eigenvalues & Unsupervised Krohn-Rhodes Discovery** covering the 7-step `S₃` learning gap ladder + Layer-1 phase-drift audit, `A₅` finite-depth wall vs. 1-layer continuous `SU(2)`, `Pip T5` Flip-Flop/Parity/Mod-3 + `TinyStories` causal decomposition (`Pip-PureSigned-T5` `#1`), `HyperCube-Orthogonal` vs. `Dodec-600Cell`, `1.000 AUROC` unlabeled reversible-vs.-reset routing, and pre-registered mismatch alarm evaluation.
 - **[`HYPERCUBIC_DODEC_NN_RESEARCH.md`](./HYPERCUBIC_DODEC_NN_RESEARCH.md)** — **Hypercubic Dodec NN (`Q_k □ D_20`) 3-path investigation + Cardputer `≤ 1M` synthesis + `20V+30E+12F` Hodge-VEF CW 2-Complex + `9×9` Resting-Phase Mountain-Range TDA** testing Equilibrium Propagation (Path A), ultra-wide `O(N log N)` structured mixers (Path B), Phantom DEQ thinking meshes (Path C), `~0.6M` equal-Flash `Pip-Cardputer` `T5` upgrades (`Pip-ComplexU1-T5`, `Pip-QuatSU2-T5`), full `62`-cell spherical Hodge-VEF flows vs. general LM, and `9×9` resting-phase persistent homology (`H₀ + H₁`) + `8k×8k` C++ scaling.
 - **[`DODEC_GROUP_RESEARCH.md`](./DODEC_GROUP_RESEARCH.md)** — **3-Pillar follow-up & Round-2 adversarial verification report** covering 10-seed `Dodec-600Cell-SSM` vs `GenericDiscreteFSA` / converged `LSTM` / `S_5`, odd-parity Wigner-3j `B(2,3,4)` chirality correction + full end-to-end C++ timing, and direct `Pip-Cardputer` ternary `minGRU` QAT vs PTQ + portable scalar C kernel benchmarks.
 - **[`RESEARCH_REPORT.md`](./RESEARCH_REPORT.md)** — Full forensic audit of v1, mathematical formulation, Mermaid architecture diagram, `v3.0 → v3.1 → v3.2` failure analyses, `BasinFormer-1M` (§4.10), all 6 peer-review steelman controls (§4.11), and the preregistered 20-set 3D layout settlement (§4.12).
@@ -127,6 +148,7 @@ python3 hypercortex_memory.py \
 - **[`Dodec_5d_geometric_server_v2.cpp`](./Dodec_5d_geometric_server_v2.cpp)** — Clean fixed v1-wire-compatible multi-timescale baseline.
 - **[`Dodec_5d_geometric_server.cpp`](./Dodec_5d_geometric_server.cpp)** — Original v1 server preserved for reproducible v1-vs-v2-vs-v3.2 benchmarking.
 - **[`hypercortex_memory.py`](./hypercortex_memory.py)** — Zero-dependency Python SDK & Ollama chat bridge.
+- **[`benchmark_track1_s3_gap_and_a5.py`](./benchmark_track1_s3_gap_and_a5.py)**, **[`benchmark_track2_pip_eigenvalues.py`](./benchmark_track2_pip_eigenvalues.py)**, **[`benchmark_track3_krohn_rhodes_discovery.py`](./benchmark_track3_krohn_rhodes_discovery.py)** — Tracks 1–3 benchmark suites (`S₃` ablation ladder & `A₅` wall, `Pip` eigenvalue staircase & `TinyStories` causal decomposition, `HyperCube` discovery, unlabeled Krohn-Rhodes routing & pre-registered mismatch alarm).
 - **[`benchmark_dodec_9x9_mountain_tda.py`](./benchmark_dodec_9x9_mountain_tda.py)** — `9×9` Dodecahedron-Node Grid → Resting Phase → Exact Differentiable `H₀ + H₁` Mountain-Range TDA (`C++ -O3` cubical persistence + autograd) benchmark vs `Standard 2D CNN`, `Raw-Pixel TDA`, `Scalar 9×9 Sheet + TDA`, and `Hybrid CNN + Dodec-TDA`, plus `9×9 → 1024×1024` C++ scaling audit.
 - **[`benchmark_dodec_hodge_vef.py`](./benchmark_dodec_hodge_vef.py)** — Full `20V + 30E + 12F` (`62`-cell, exact `B₁ @ B₂ == 0`) Cellular/Hodge Dodecahedron NN benchmark on spherical vector-field vortices, 8×8 Digits, and `TinyStories` LM.
 - **[`benchmark_cardputer_1m_synthesis.py`](./benchmark_cardputer_1m_synthesis.py)** — Cardputer `≤ 1M` (`~114 KB` Flash) synthesis benchmark comparing `Pip-Baseline-T5`, `Transformer-T5`, `Pip-MonarchFFN-Wide-T5`, `Pip-Looped2x-T5`, `Pip-QuatSU2-T5`, `Pip-ComplexU1-T5`, and `4D 600-Cell` PTQ.
