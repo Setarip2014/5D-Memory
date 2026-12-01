@@ -11,8 +11,8 @@ Every claim is tested with strict baselines, zero test-label leakage, and full r
 | Track & Question | Core Finding | Honest Revision / Takeaway |
 |---|---|---|
 | **Track 1 — `S₃` Learning Gap & `A₅` Wall** (`arXiv:2603.01959`) | Decoupling `(a, b)` + `h₀=1` + unbiased angle `e^{iθ}` lifts 2-layer Complex-`U(1)` on `S₃` from **`45.1%` → `99.9%` at `L=16`**, and linear probing confirms gradient descent discovers the exact **Krohn-Rhodes split (`Layer-1 Z₂ Parity = 100.0 ± 0.0%`)**. On non-solvable `A₅`, Complex-`U(1)` fails at **Depth 1, 2, AND 4 (`1.6–2.0%` at `L=256`, `0/15` seeds)**, while **`1-Layer Continuous Quat-SU(2)` (no hardcoded `2I` lattice!) hits `100.0 ± 0.0%` at `L=16, 64, 256` (`5/5` seeds)**. | Even after unlocking `99.9%` on `L=16`, 2-layer Complex-`U(1)` still collapses at `L=256` (`18.1%` last) because continuous optimization stops once `L=32` loss hits zero with **`1.75°/step` residual Layer-1 phase drift** (`256 × 1.75° = 448°`). Quantizing neutral `U(1)` back to `T5` ternary drops `L=16` to `54.3%`. |
-| **Track 2 — `Pip-Cardputer` Eigenvalue Diagnostics** (`arXiv:2411.12537`) | Exact theoretical staircase holds in `Pip` `T5` ternary weights: `PosReal (0,1)` solves Flip-Flop (`100%`) only; `SignedReal (-1,1)` unlocks **Parity (`99.2%` L64 / `87.0%` L128)**; `Complex-U(1)` & `Quat-SU(2)` unlock **Mod-3 (`86.9% / 87.4%` L64)**. On `TinyStories` (`~114 KB` Flash, 3 seeds), **`Pip-PureSigned-T5` (`a_t = tanh(k) ∈ (-1,1)`, `v_t = tanh(hp)`) wins `#1` overall (`7.79 ± 0.04 PPL`, `-0.32 PPL` vs. Baseline `8.11`, `3/3` seeds, zero complex/quat ops, faster than Baseline on ESP32-S3!)**. | **Major confounder caught:** Adding a `Pip-PosDecay-Tanh-T5` control (`a_t ∈ (0,1)` positive decay + `v_t = tanh(hp)`) drops PPL to `7.91 ± 0.09` (`-0.20 PPL`) — meaning **~63% of the `TinyStories` win came simply from replacing `minGRU`'s positive-only `g(hp) > 0` with signed `tanh(hp)`**, with negative eigenvalues `a_t ∈ (-1,1)` adding `-0.12 PPL` on top and complex/quat adding no further LM gain. |
-| **Track 3 — Unsupervised Group & Krohn-Rhodes Discovery + Pre-Registered Alarm** (`arXiv:2402.17002`, `2602.07599`) | **3A:** Structure-agnostic **`HyperCube-Orthogonal` (`d=3, reg=0.5`, ZERO group prior!)** beats `Dodec-SU(2)` on `25%` held-out `A₅` transitions (`94.1%` vs. `70.9%`), **ties** it at `L=1000` (`60.2%`, `3/5` vs. `60.5%`, `3/5`), and beats it on odd-swap `S₅` (`64.8%` vs. `34.9%`). **3B:** On unlabeled streams mixing reversible permutations + erasing resets, an autonomous Krohn-Rhodes cell `((1-r)U + r·v, U ∈ SO(d))` achieves **`1.000 AUROC` (`10/10` runs)** unsupervised token separation and beats unconstrained WFAs at `L=256` (`99.2%` vs. `94.9%` on `S₃`; `91.7%` vs. `79.4%` on `A₅`). | **3A narrows Pillar 1:** Knowing the `2I` group prior is *not* required to generalize on unseen `A₅` transitions — generic orthogonality bias (`O(d)`) suffices. **3C falsifies naive pre-registered mismatch cutoffs:** Even after sequence-closure discrete `2I` snapping raises ranking to `AUROC = 0.900` (from `0.750` 1-step), non-convex optimization traps on *valid* subgroups (`Calib Z_5 = 58.5%`) force the frozen cutoff (`61.5%`) so high it misses `4/5` true mismatches (`TPR = 20%`). |
+| **Track 2 — `Pip-Cardputer` Eigenvalue Diagnostics + Confounder Audit** (`arXiv:2411.12537`) | Exact theoretical staircase holds in `Pip` `T5` ternary weights: `PosReal (0,1)` solves Flip-Flop (`100%`) only; `SignedReal (-1,1)` unlocks **Parity (`99.2%` L64 / `87.0%` L128)**; `Complex-U(1)` & `Quat-SU(2)` unlock **Mod-3 (`86.9% / 87.4%` L64)**. On `TinyStories` (`~115 KB` Flash, 3 seeds), replacing positive-only `minGRU` with signed `tanh(hp)` + fast-forget gating delivers a **persistent `-0.24` to `-0.27 PPL` gain at both `240` (`8.11 → 7.79–7.83`) and `500` steps (`6.55 → 6.28–6.31`, `3/3` seeds)**. | **Rotation & negative-eigenvalue LM claims retracted (§4.1):** Locked Zero-Angle (`θ=0°`) ties `Complex-50%` (`8.00` vs. `7.97`) and beats `Complex-100%` on `2/3` seeds (`7.84` vs. `7.81`). At `500` steps, non-negative `AbsTanh` (`6.31 ± 0.04`) and `SteepSig-4×` (`6.31 ± 0.05`) virtually tie `PureSigned` (`6.28 ± 0.06`). **75–85% of the LM win comes from signed `tanh(hp)` (`-0.20 PPL`) + faster decay gate (`-0.04 PPL`), NOT rotation or `a_t < 0`.** |
+| **Track 3 — Unsupervised Group & Krohn-Rhodes Discovery + Confounder Audit** (`arXiv:2402.17002`, `2602.07599`) | **3A/§4.3 (Zero-Leakage CV, 5 fresh seeds):** `HyperCube-CV` discovers `d=3` (`4/5` seeds) and beats `GenericFSA` (`77.1%` vs. `1.7%` on `A₅`, `56.8%` vs. `0.6%` on `S₅`), **but** without test-peeking fails `L=1000` (`0/5` cont, `1/5` snap), whereas 3-restart train-loss `Dodec-SU(2)` hits **`100.0%` HO / `98.4%` cont (`4/5`) / `100.0%` snap (`5/5`) on `A₅`**. **3B/§4.2:** Autonomous Krohn-Rhodes cell achieves `1.000 AUROC` (`10/10`) unsupervised token separation. | **3B long-horizon rollout claim retracted (§4.2):** When memory is stretched to `245` reset-free steps (`Dry245`), coupled `(1-r)U + r·v` collapses to chance (`16.2%` `S₃` / `2.0%` `A₅`) and loses badly to `Unconstrained WFA` (`75.4%` / `59.6%`) due to `r_rev ≈ 0.08` additive leakage. **3C alarm falsified:** Even at `AUROC = 0.900`, non-convex traps on valid subgroups (`Z₅ = 58.5%`) cut pre-registered `TPR` to `1/5` (`20%`). |
 
 ---
 
@@ -156,7 +156,74 @@ Calibration used ONLY 3 known valid subgroups of `I = A₅` (`Z₅`, `A₄`, `A�
 
 ---
 
-## 4. Reproduce Every Experiment
+## 4. Peer-Review Confounder Audit (`benchmark_claude_audit_controls.py`)
+
+**Script:** [`benchmark_claude_audit_controls.py`](./benchmark_claude_audit_controls.py)
+
+Following independent review, we audited four potential confounders across Tracks 2 and 3 — and **three of the four audits overturned or sharply revised our initial interpretations**:
+
+### 4.1 Audit 1 — `Pip-Cardputer` Causal Controls (`AbsTanh`, `SteepSigmoid-4×`, Locked Zero-Angle `θ = 0°`, `240` & `500` Steps, 3 Seeds `42, 108, 777`)
+
+Comparing `a = tanh(k)` against `a = sigmoid(-k)` confounded negative eigenvalues with both `|tanh(k)|`'s near-zero decay init and its `4×` steeper slope at `k = 0` (`tanh'(0) = 1.0` vs. `sigmoid'(0) = 0.25`), while `Pip-ComplexU1` confounded `U(1)` rotation with its `tanh(v)` candidate. Isolating every factor at strictly equal `~115–117 KB` Flash and per-model deterministic seeds:
+
+| Model (`~115–117 KB` Equal Flash, `1.0×` Speed, 3 Seeds `42, 108, 777`) | Flash | **`240`-Step PPL** | **`240`-Step BPB** | **`500`-Step PPL** | **`500`-Step BPB** |
+|---|---:|---:|---:|---:|---:|
+| `1. Pip-Baseline-T5` *(`a = sigmoid(-k)`, positive `g > 0`)* | `115.8 KB` | `8.11 ± 0.01` | `1.6913 ± 0.0006` | `6.55 ± 0.04` | `1.5181 ± 0.0047` |
+| **`2. Pip-PosDecay-Tanh`** *(`a = sigmoid(-k)`, signed `tanh(hp)`)* | `115.8 KB` | `7.91 ± 0.09` | `1.6707 ± 0.0096` | `6.35 ± 0.09` | `1.4935 ± 0.0111` |
+| `3. Pip-SteepSig-Tanh` *(`a = sigmoid(-4k)`, exact `4×` slope)* | `115.8 KB` | `7.90 ± 0.06` | `1.6696 ± 0.0069` | `6.31 ± 0.05` | `1.4886 ± 0.0071` |
+| **`4. Pip-AbsTanh-T5`** *(`a = \|tanh(k)\| ≥ 0`, non-negative control!)* | `115.8 KB` | `7.83 ± 0.02` | `1.6626 ± 0.0019` | `6.31 ± 0.04` | `1.4889 ± 0.0059` |
+| `5. Pip-PureSigned-T5` *(`a = tanh(k) ∈ (-1,1)`, signed `tanh(hp)`)* | `115.8 KB` | **`7.79 ± 0.04`** | **`1.6592 ± 0.0041`** | **`6.28 ± 0.06`** | **`1.4848 ± 0.0076`** |
+| `6. Pip-ComplexU1-50%` *(`50%` rotating `U(1)` + `50%` minGRU)* | `117.0 KB` | `7.97 ± 0.08` | `1.6770 ± 0.0087` | — | — |
+| `7. Pip-ZeroAngle-50%` *(EXACT same block, locked `θ = 0°`!)* | `117.0 KB` | `8.00 ± 0.07` | `1.6797 ± 0.0071` | — | — |
+| `8. Pip-ComplexU1-100%` *(`100%` rotating `U(1)`)* | `117.5 KB` | `7.81 ± 0.03` | `1.6607 ± 0.0031` | — | — |
+| `9. Pip-ZeroAngle-100%` *(EXACT same block, locked `θ = 0°`!)* | `117.5 KB` | `7.84 ± 0.12` | `1.6637 ± 0.0125` | — | — |
+
+**Retraction & Settled Attribution for `Pip-Cardputer`:**
+1. **Complex `U(1)` rotation adds essentially `0.00 PPL` on `TinyStories`:** Locked `ZeroAngle-50%` (`8.00`) virtually ties `ComplexU1-50%` (`7.97`), and locked `ZeroAngle-100%` actually **beats `ComplexU1-100%` on `2/3` seeds** (`7.74` vs. `7.78`, `7.77` vs. `7.85`; mean `7.84 ± 0.12` vs. `7.81 ± 0.03`). We retract any claim that `U(1)` rotation drove `Pip-ComplexU1`'s LM improvement.
+2. **Negative real eigenvalues `a_t < 0` add at most noise-level LM gain (`-0.03 PPL` inside `±0.06` std):** At `500` steps, strictly non-negative `Pip-AbsTanh-T5` (`6.31 ± 0.04`) and `Pip-SteepSig-Tanh` (`6.31 ± 0.05`) virtually tie `Pip-PureSigned-T5` (`6.28 ± 0.06`, with `AbsTanh` winning Seed 42 `6.25` vs. `6.29`, tying Seed 777 `6.35` vs. `6.35`, and trailing Seed 108 `6.34` vs. `6.21`).
+3. **What ACTUALLY drives the persistent `-0.24` to `-0.27 PPL` Cardputer upgrade (`6.55 → 6.28–6.31` at `500` steps, `3/3` seeds):** **75–85% is simply swapping `minGRU`'s strictly positive candidate `g(hp) > 0` for signed bounded `tanh(hp)` (`-0.20 PPL`, `3/3` seeds at both `240` & `500` steps)**, plus **`-0.04 PPL` from a steeper / faster-forgetting gate (`|tanh(k)|` or `sigmoid(-4k)`)**. `Pip-PureSigned-T5` (`a = tanh(k), b = (1 - |a|) tanh(hp)`) remains a clean zero-overhead drop-in that keeps the full `-0.27 PPL` win and unlocks Parity (`99.2%` `L64`) for free — without miscrediting its LM perplexity gain to negative eigenvalues or rotation.
+
+### 4.2 Audit 2 — Krohn-Rhodes `245`-Step Reset-Free Long-Memory Stress Test (5 Seeds)
+
+Because Track 3B used `p_reset = 0.20`, the expected distance between resets was only `~5` steps even at `L = 256`. Stretching memory to rare resets (`p_rst = 0.02`, gap `~50`) and a **245-step reset-free dry run (`Dry245`)** completely overturned the Track 3B rollout ranking:
+
+| Model (`5` Seeds, Trained `L ≤ 16`, `p_rst = 0.20`, Eval `L = 256`) | `p20` (gap `~5`) | `p02` (gap `~50`) | **`Dry245` All (`245` No-Reset Steps)** | **`Dry245` Last** | Unsup `AUROC` (`r_rev / r_rst`) |
+|---|---:|---:|---:|---:|---|
+| **`S₃` (`6` states) + `4` Unlabeled Resets (`d = 6`)** | | | | | |
+| **`1. Unconstrained Matrix WFA` (`M ∈ R^{d×d}`)** | `94.0%` | `66.2 ± 9.1%` | **`75.4 ± 5.4%`** | **`22.4%`** | — |
+| `2. Krohn-Rhodes Original` *(Unreg `r`)* | `99.2%` | `55.0 ± 2.6%` | `27.1 ± 1.0%` | `16.2%` *(chance)* | `1.000` (`0.116 / 0.821`) |
+| `3. Krohn-Rhodes + Bimodal Reg` *(`λ·r(1-r)`)* | `99.4%` | `57.4 ± 3.1%` | `28.0 ± 1.2%` | `16.0%` *(chance)* | `1.000` (`0.098 / 0.912`) |
+| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` | `99.5%` | `68.2 ± 8.6%` | `35.6 ± 5.5%` | `16.5%` *(chance)* | `1.000` (`0.098 / 0.912`) |
+| **`A₅` (`60` states) + `4` Unlabeled Resets (`d = 8`)** | | | | | |
+| **`1. Unconstrained Matrix WFA` (`M ∈ R^{d×d}`)** | `87.7%` | `47.0 ± 23.1%` | **`59.6 ± 31.5%`** | **`45.8%`** | — |
+| `2. Krohn-Rhodes Original` *(Unreg `r`)* | `92.3%` | `38.0 ± 11.0%` | `12.1 ± 3.1%` | `2.0%` *(chance)* | `1.000` (`0.079 / 0.925`) |
+| `3. Krohn-Rhodes + Bimodal Reg` *(`λ·r(1-r)`)* | `92.6%` | `39.3 ± 11.4%` | `12.5 ± 3.3%` | `2.1%` *(chance)* | `1.000` (`0.073 / 0.944`) |
+| `4. Krohn-Rhodes + Bimodal + Hard-Snap Eval r` | `91.8%` | `51.9 ± 17.9%` | `22.6 ± 8.6%` | `2.8%` *(chance)* | `1.000` (`0.073 / 0.944`) |
+
+**Retraction on Track 3B Long-Horizon Rollouts:** Unsupervised token separation (`1.000 AUROC`) holds, **but** when memory is actually stretched to 245 consecutive reversible steps, our coupled `(1 - r)U + r·v` cell collapses to pure chance (`16.2%` / `2.0%`) and is crushed by `Unconstrained Matrix WFA` (`75.4%` / `59.6%`, `last = 45.8%`). During short-gap training, `r_rev ≈ 0.08–0.11` leaked additive bias `r·v` as a crutch into reversible transitions, distorting `U(x_t)` so even hard-snapping `r_rev → 0` at eval failed.
+
+### 4.3 Audit 3 — Zero-Leakage Clean Rerun of Track 3A (`HyperCube-CV` vs. `Dodec-SU(2)`, 5 Fresh Seeds `100..104`)
+
+In Track 3A above, selecting `d = 3, reg = 0.5` via a sweep on Seed 42's held-out set leaked minimal irrep dimension and regularization strength. Rerunning cleanly on **5 fresh unseen seeds `[100..104]`** where `HyperCube-CV` chooses `(d ∈ {3,4,5,6}, reg ∈ {0.1,0.5})` strictly via an internal 80/20 split of the 75% training pairs ONLY, and `Dodec-SU(2)` picks the best of 3 restarts strictly by training loss:
+
+| Model (`25%` Unseen Pairs, 5 Fresh Seeds `[100..104]`, ZERO Test Peeking) | **Held-Out `25%`** | **`Cont-L1000`** | **`Snap-L1000`** | Internal CV Selections |
+|---|---:|---:|---:|---|
+| **`A₅` (`60` states × `12` gens, `180` pairs held out)** | | | | |
+| `1. GenericDiscrete-FSA` *(No structure)* | `1.7 ± 0.5%` | `1.6%` (`0/5`) | `1.6%` (`0/5`) | — |
+| `2. HyperCube-Fixed` *(`d=6, reg=0.5`, no CV)* | `71.0 ± 7.4%` | `0.9%` (`0/5`) | `1.6%` (`0/5`) | — |
+| `3. HyperCube-CV` *(Train-Val ONLY!)* | `77.1 ± 17.5%` | `1.8%` (`0/5`) | `21.3%` (`1/5`) | `d=3` (`4/5`), `r=0.1` (`4/5`) |
+| **`4. Dodec-SU(2)` (`3`-Restart Best Train Loss)** | **`100.0 ± 0.0%`** | **`98.4%` (`4/5`)** | **`100.0%` (`5/5`)** | — |
+| **`S₅` (`120` states × `8` gens, `240` pairs held out — Odd Swaps)** | | | | |
+| `1. GenericDiscrete-FSA` *(No structure)* | `0.6 ± 0.2%` | `0.8%` (`0/5`) | `0.8%` (`0/5`) | — |
+| **`2. HyperCube-Fixed` (`d=6, reg=0.5`)** | **`57.8 ± 4.8%`** | `0.5%` (`0/5`) | `1.1%` (`0/5`) | — |
+| `3. HyperCube-CV` *(Train-Val ONLY!)* | `56.8 ± 6.9%` | `0.6%` (`0/5`) | `0.9%` (`0/5`) | `d∈{3,5,6}, r=0.1` |
+| `4. Dodec-SU(2)` *(`3`-Restart Best Train Loss — structurally impossible)* | `49.3 ± 10.2%` | `0.7%` (`0/5`) | `0.9%` (`0/5`) | — |
+
+**Settled Verdict on Group Discovery (`HyperCube` vs. `Dodec-SU(2)`):** Without test-set hyperparameter leakage, `HyperCube-CV` still genuinely discovers `A₅`'s minimal irrep dimension `d = 3` (`4/5` fresh seeds) and massively beats `GenericFSA` (`77.1%` vs. `1.7%` on `A₅`, `56.8%` vs. `0.6%` on `S₅`), **but** internal CV prefers `reg = 0.1` (`4/5` seeds), causing long-horizon `L = 1,000` rollouts to fail (`0/5` continuous, `1/5` snapped) — whereas prior-known `Dodec-SU(2)` (with train-loss-only restarts) hits **`100.0 ± 0.0%` held-out (`5/5`)**, **`98.4%` continuous `L = 1,000` (`4/5`)**, and **`100.0%` snapped `L = 1,000` (`5/5`)** on `A₅`. Unsupervised group discovery matching prior-known long-horizon rollout accuracy remains open.
+
+---
+
+## 5. Reproduce Every Experiment
 
 ```bash
 # Track 1: S_3 Learning Gap Ladder (1A), Depth/Phase-Drift Probe (1B), and A_5 Wall (1C)
@@ -175,4 +242,10 @@ python3 benchmark_track3_krohn_rhodes_discovery.py --only 3a --seeds 5
 python3 benchmark_track3_krohn_rhodes_discovery.py --only 3b --seeds 5
 python3 benchmark_track3_krohn_rhodes_discovery.py --only 3c --seeds 5
 python3 benchmark_track3_krohn_rhodes_discovery.py --only 3c_seq --seeds 5
+
+# Peer-Review Confounder Audit: Zero-Angle, AbsTanh, SteepSig-4x, 500-Step Check, 245-Step KR Stretch & Zero-Leakage HyperCube CV
+python3 benchmark_claude_audit_controls.py --only pip_controls --subset all --seed-list 42,108,777 --steps 240
+python3 benchmark_claude_audit_controls.py --only pip_controls --subset long --seed-list 42,108,777 --steps 500
+python3 benchmark_claude_audit_controls.py --only kr_stretch
+python3 benchmark_claude_audit_controls.py --only hypercube_cv
 ```
