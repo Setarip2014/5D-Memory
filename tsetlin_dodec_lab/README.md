@@ -142,25 +142,82 @@ Probes where an `A_5`-invariant Hodge-VEF Tsetlin Machine with real online CoTM-
 6 edge-only spherical classes (`chance = 16.7%`, 5 seeds, `N_tr=600`, `N_te=1200`):
 - `0–3`: CW+CW Adjacent, CW+CW Antipodal, CW+CCW Adjacent, CW+CCW Antipodal (adjacent separation = exact dodecahedron dihedral `acos(1/sqrt(5)) ~= 63.4 deg`)
 - `4`: True Single CW Monopole
-- `5`: Single Stuck-Edge Fault (noise + 1 random edge rail — fake adjacent dipole with the same `c_min`/`c_max`/`sum(curl)=0` range as a real dipole; tested under both in-range `[1.5, 2.8]` and shifted OOD `[0.9, 5.0]` rails in `SO(3)+Shift`)
+- `5`: Single Stuck-Edge Fault (noise + 1 random edge rail — fake adjacent dipole; tested under both `[1.5, 2.8]` and shifted OOD `[0.9, 5.0]` rails in `SO(3)+Shift`)
 
-Run only `bench3` and `bench4`:
+Reference run (MacBook Pro, Apple `clang -O3 -std=c99`):
 
-```bash
-make run34
-```
+### Canonical `R ~ I` Train (zero `SO(3)` augmentation)
 
-*(Compiled and verified via `--verify` on Linux `gcc 13.3.0` + `clang`; full benchmark tables pending local MacBook run.)*
+| Model (0-FP Engine) | KB | Aligned | SO(3) | SO(3)+N25 | SO(3)+Shift | us/frm |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1. Flat-62V Tsetlin (no A5 share)` | 2.52K | 96.9% | 27.9% | 23.2% | 27.9% | 1.60 |
+| `2a. I-Linear Moments (14f clamped)` | 0.35K | 92.5% | 78.0% | 51.0% | 77.0% | 0.14 |
+| `2b. I-Linear Moments (20f rich)` | 0.49K | 96.6% | 83.2% | 58.7% | 82.9% | 0.16 |
+| **`3. I-MLP (20f->32->6, 0-FP int16)`** | **1.77K** | **97.6%** | **83.9%** | **62.7%** | **84.2%** | **0.24** |
+| `4. Rand2Complex-TM (L<=5, TA)` | 4.34K | 42.1% | 33.5% | 30.8% | 34.0% | 1.64 |
+| `5a. I-Hodge-TM (L<=5, re-seed)` | 4.34K | 95.7% | 79.3% | 44.8% | 78.8% | 3.49 |
+| `5b. I-Hodge-TM (L<=5, Type Ia/II)` | 4.34K | 62.2% | 49.3% | 36.6% | 48.0% | 1.65 |
+| `5c. I-Hodge-TM (L<=8, Type Ia/II)` | 4.90K | 84.9% | 70.0% | 51.5% | 69.9% | 2.02 |
+
+### Full `SO(3)` Rot-Aug Train
+
+| Model (0-FP Engine) | KB | Aligned | SO(3) | SO(3)+N25 | SO(3)+Shift | us/frm |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1. Flat-62V Tsetlin (no A5 share)` | 2.52K | 56.2% | 52.3% | 35.7% | 50.8% | 1.60 |
+| `2a. I-Linear Moments (14f clamped)` | 0.35K | 83.9% | 85.5% | 55.0% | 85.4% | 0.14 |
+| `2b. I-Linear Moments (20f rich)` | 0.49K | 86.8% | 87.8% | 61.0% | 88.3% | 0.16 |
+| **`3. I-MLP (20f->32->6, 0-FP int16)`** | **1.77K** | **91.8%** | **93.5%** | **67.6%** | **94.2%** | **0.24** |
+| `4. Rand2Complex-TM (L<=5, TA)` | 4.34K | 30.8% | 33.0% | 29.2% | 32.0% | 1.64 |
+| `5a. I-Hodge-TM (L<=5, re-seed)` | 4.34K | 90.1% | 90.7% | 52.9% | 90.1% | 3.55 |
+| `5b. I-Hodge-TM (L<=5, Type Ia/II)` | 4.34K | 45.3% | 44.9% | 30.7% | 43.7% | 1.62 |
+| `5c. I-Hodge-TM (L<=8, Type Ia/II)` | 4.90K | 67.1% | 67.8% | 46.6% | 66.3% | 1.68 |
+
+**Takeaway:** `I-MLP (20f->32->6, 0-FP int16)` (`1.77 KB`, `0.24 us/frm`) sweeps every metric across both regimes (`+5.7` to `+6.6` pts over `I-Linear 20f rich` under rot-aug, `~15x` faster than `I-Hodge-TM re-seed`). `I-Hodge-TM (L<=5, re-seed)` does beat `I-Linear 20f rich` on clean/shifted `SO(3)` under rot-aug (`90.7%` vs `87.8%`), while `Type Ia/II TA` (`5b/5c`) trails `re-seed` (likely over-specified/starved clauses because Type II ran at `1/2` rate vs `1/4` Type Ia/Ib, though `5c L<=8` beat `5a` on canonical `N25`, `51.5%` vs `44.8%`).
 
 ---
 
 ## Bench 4: `bench4_600cell_quant.c` — 4D `600-Cell` (`2I`) Lattice Quantizer (`~2.00 b/w`)
 
-Benchmarks the `120` unit-norm vertices of the 4D regular 600-cell (binary icosahedral group `2I ⊂ SU(2) ≅ S^3`, verified at startup for exact 14,400-pair Hamilton group closure and 12 nearest neighbors at `dot = phi/2`) as a `~2.00 b/w` vector quantizer (1-shell `120`, 2-shell `240`, and 2-shell+zero `241` with calibrated `chi_4` Lloyd-Max radii, quantized to `int8` LUTs) against:
-- `Scalar Ternary {-1, 0, +1}`, `Scalar Int2-Sym`, `Scalar Int2-Lloyd` (1D Gaussian Max-Lloyd), and `Scalar Int4-Sym` (4-bit ceiling)
-- `Random S^3 240` (2-shell, 120 Haar-random directions — direct symmetry control)
-- `D_4` lattice ball (`||x||^2 <= 8`, `169` exact integer points `1 + 24 + 24 + 96 + 24` — densest 4D sphere-packing steelman)
+Benchmarks the `120` unit-norm vertices of the 4D regular 600-cell (binary icosahedral group `2I ⊂ SU(2) ≅ S^3`, verified at startup for exact 14,400-pair Hamilton closure and 12 nearest neighbors at `dot = phi/2`) as a `~2.00 b/w` vector quantizer (calibrated `chi_4` Lloyd-Max shells: `2-shell = (1.415, 2.514)`, `2-shell+0 = (1.485, 2.549)`).
 
-Reports `eff b/w` (including `fp16`-rounded per-group scales at `G ∈ {32, 128}`), `W SQNR`, `Y SQNR` (`1024 x 1024` GEMV with `int8` activations), across Gaussian `N(0, 1)`, Student-`t` (`df = 3`), and Sparse-Laplace (`50%` exact zero), plus single-core `1024 x 1024` GEMV timing giving all 2-bit quantizers the same pure-integer 0-mul precomputed `T`-LUT inner loop (alongside `FP32`, `Int4`, and `2I-240` gather-dot).
+Reference run (MacBook Pro, Apple `clang -O3 -std=c99`, `1024 x 1024`, `int8` activations, `fp16` per-group scales):
+
+| Regime (`eff b/w`) | Ternary | Int2-Sym | Int2-Lloyd | Int4-Sym | Rand S^3 240 | D_4-169 | 2I-120* | 2I-240 | **2I-241 (+0)** |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `G=32` Gaussian (`2.500b`) | 7.49/7.65 | 9.67/9.79 | 9.74/9.83 | 20.26/20.21 | 9.08/8.97 | 9.35/9.26 | 7.86/8.01 | 10.11/10.26 | **10.22/10.36** |
+| `G=32` Student-`t3` (`2.500b`) | 5.94/6.22 | 5.39/5.20 | 5.67/5.52 | 16.97/17.13 | 5.98/5.54 | 8.03/8.33 | 4.34/3.90 | 6.54/6.03 | **9.13/9.17** |
+| `G=32` Sparse-Lap (`2.500b`) | 6.63/6.57 | 4.66/4.88 | 5.03/5.23 | 19.84/19.68 | 5.90/5.92 | 8.25/8.40 | 4.08/3.92 | 6.59/6.45 | **9.27/9.16** |
+| `G=128` Gaussian (`2.125b`) | 7.27/7.48 | 9.36/9.22 | 9.41/9.23 | 18.60/18.93 | 8.85/8.78 | 9.11/9.19 | 7.59/7.73 | 9.81/**9.94** | **9.92**/9.87 |
+| `G=128` Student-`t3` (`2.125b`) | 4.61/4.86 | 4.73/4.63 | 4.89/4.85 | 13.08/13.29 | 5.23/4.85 | 6.32/6.52 | 3.96/3.68 | 5.62/5.20 | **7.28/7.24** |
+| `G=128` Sparse-Lap (`2.125b`) | 5.91/5.72 | 4.31/4.43 | 4.63/4.77 | 17.00/16.95 | 5.39/5.43 | 7.26/7.45 | 3.70/3.57 | 5.96/5.87 | **8.24/8.23** |
+
+*(Cells are `W SQNR / Y SQNR` in dB. `*2I-120` is `2.250 b/w` at `G=32` and `1.875 b/w` at `G=128` when 7-bit packed; `Int4-Sym` is `4.500 / 4.125 b/w`.)*
+
+GEMV speed (`1024 x 1024`, `G = 128`, 300 iters, 1 core, MacBook Pro):
+- `FP32 scalar ref (32 b/w)`: `656.88 us` (`1.60 GMAC/s`)
+- `Int4 unpacked int8 dot (8.125 b/w in RAM)`: `19.56 us` (`53.61 GMAC/s`)
+- `Int2-Lloyd 0-mul T256 LUT (2.125 b/w)`: `86.76 us` (`12.09 GMAC/s`)
+- `D_4-169 0-mul T169 LUT (2.125 b/w)`: `81.89 us` (`12.80 GMAC/s`)
+- `2I-120 0-mul T120 LUT (1B/4w)`: `75.40 us` (`13.91 GMAC/s`)
+- `2I-240 0-mul T240 LUT (2.125 b/w)`: `77.94 us` (`13.45 GMAC/s`)
+- `2I-240 int8 gather-dot (2.125 b/w)`: `116.92 us` (`8.97 GMAC/s`)
+
+**Known `bench4` confounders (audited in `bench5`):**
+1. `D_4-169` left `87/256` byte slots unused (`~0.77 dB` capacity handicap vs. `241` codes).
+2. Adding the single `(0,0,0,0)` code drove `2I-240 -> 2I-241` up `+2.59 dB` on `t3` and `+2.68 dB` on Sparse-Laplace; `Random S^3` and `Int2-Lloyd` did not get a zero-block control.
+3. `Int4` was stored unpacked as `int8_t` (`8 b/w` in RAM, auto-vectorized to `SDOT`) and `1024 x 1024` fits in L2 cache.
+
+---
+
+## Bench 5: `bench5_2i_quant_audit.c` — 3-Confounder Audit of `600-Cell (2I)`
+
+Directly resolves all 3 `bench4` confounders with uniform `int8_t[256][4]` codebooks calibrated on Gaussian `N(0, I_4)` only:
+- Adds `D_4-255` (`127` distinct even-sum antipodal pairs + `0`, using `r^2 <= 10`) and **4D antipodal `K-Means-256`** (`128` pairs) / **`K-Means-255+0`** (`127` pairs + `0`) as the 4D Gaussian VQ ceiling.
+- Adds `(0,0,0,0)` controls: `Scalar Int2-Lloyd-255+0` and `Random S^3 241`, plus `600-cell 2I-249` (uses 8 spare byte slots `241..248` for outer axis spikes `+-r_2 * e_k`, `r_2 = 1.65 * r_1`).
+- Sweeps GEMV across `1024 x 1024`, `4096 x 4096`, and `8192 x 8192` (`G = 128`) comparing **byte-packed `Int4`** (2 signed nibbles/byte, exact `4.125 b/w` in RAM), unpacked `Int8` (`8.125 b/w`), `FP32`, and all `0-mul T-LUT` 2-bit kernels (`us/gemv`, `GMAC/s`, effective `GB/s`).
+
+```bash
+make run5
+```
 
 *(Compiled and verified via `--verify` on Linux `gcc 13.3.0` + `clang`; full benchmark tables pending local MacBook run.)*
