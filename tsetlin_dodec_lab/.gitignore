@@ -3,3 +3,7 @@ bench2_hodge_tsetlin_so3
 bench3_so3_nonlinear_ta
 bench4_600cell_quant
 bench5_2i_quant_audit
+bench7_neon_2i_gemv
+libquant2i.so
+libquant2i.dylib
+__pycache__/

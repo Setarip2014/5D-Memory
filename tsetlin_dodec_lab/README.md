@@ -211,13 +211,58 @@ GEMV speed (`1024 x 1024`, `G = 128`, 300 iters, 1 core, MacBook Pro):
 
 ## Bench 5: `bench5_2i_quant_audit.c` — 3-Confounder Audit of `600-Cell (2I)`
 
-Directly resolves all 3 `bench4` confounders with uniform `int8_t[256][4]` codebooks calibrated on Gaussian `N(0, I_4)` only:
-- Adds `D_4-255` (`127` distinct even-sum antipodal pairs + `0`, using `r^2 <= 10`) and **4D antipodal `K-Means-256`** (`128` pairs) / **`K-Means-255+0`** (`127` pairs + `0`) as the 4D Gaussian VQ ceiling.
-- Adds `(0,0,0,0)` controls: `Scalar Int2-Lloyd-255+0` and `Random S^3 241`, plus `600-cell 2I-249` (uses 8 spare byte slots `241..248` for outer axis spikes `+-r_2 * e_k`, `r_2 = 1.65 * r_1`).
-- Sweeps GEMV across `1024 x 1024`, `4096 x 4096`, and `8192 x 8192` (`G = 128`) comparing **byte-packed `Int4`** (2 signed nibbles/byte, exact `4.125 b/w` in RAM), unpacked `Int8` (`8.125 b/w`), `FP32`, and all `0-mul T-LUT` 2-bit kernels (`us/gemv`, `GMAC/s`, effective `GB/s`).
+Reference run (MacBook Pro, Apple `clang -O3 -std=c99`, `1024 x 1024`, uniform `int8_t[256][4]` LUTs calibrated on Gaussian `N(0, I_4)` only; `2I-249` uses `r_2 = 1.65 * r_1 = 4.206` in 8 spare byte slots `241..248`):
+
+### SQNR Audit (`W SQNR / Y SQNR` in dB)
+
+| Regime (`eff b/w`) | Int2-L-255+0 | Rand S^3 241 | D_4-255 | KM-256 | KM-255+0 | 2I-241 | **2I-249 (+8ax)** | Int4-packed |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `G=32` Gaussian (`2.500b`) | 9.75/9.86 | 9.16/8.96 | 10.13/10.33 | **10.47/10.57** | 10.45/10.35 | 10.22/10.35 | 10.23/10.31 | 20.26/20.21 |
+| `G=32` Student-`t3` (`2.500b`) | 7.01/7.50 | 7.88/7.89 | 9.10/9.36 | 8.97/9.42 | 9.23/9.62 | 9.13/9.13 | **10.10/10.08** | 16.97/17.13 |
+| `G=32` Sparse-Lap (`2.500b`) | 6.01/6.18 | 7.93/8.14 | 9.80/9.88 | 9.17/9.21 | 9.27/9.09 | 9.27/9.15 | **10.04/9.90** | 19.84/19.68 |
+| `G=128` Gaussian (`2.125b`) | 9.42/9.22 | 8.94/8.86 | 9.87/9.97 | **10.17/10.32** | 10.16/10.20 | 9.92/9.90 | 9.94/10.00 | 18.60/18.93 |
+| `G=128` Student-`t3` (`2.125b`) | 5.71/6.23 | 6.54/6.75 | 7.44/7.69 | 7.17/8.04 | 7.67/7.74 | 7.29/7.26 | **8.78/8.67** | 13.08/13.29 |
+| `G=128` Sparse-Lap (`2.125b`) | 5.44/5.47 | 7.18/7.26 | 8.69/8.66 | 8.28/8.18 | 8.40/8.21 | 8.24/8.21 | **9.26/9.41** | 17.00/16.95 |
+
+*(Full 12-row output also includes `Ternary`: `7.49/5.94/6.63` at `G=32`, `7.27/4.61/5.91` at `G=128`; `Int2-Lloyd (256)`: `9.74/5.67/5.03`, `9.41/4.89/4.63`; `Rand S^3 240`: `9.08/5.98/5.91`, `8.85/5.23/5.40`; `D_4-169`: `9.35/8.03/8.25`, `9.11/6.32/7.26`.)*
+
+### Cache-Busting GEMV Sweep (`G = 128`, single core, MacBook Pro)
+
+| Kernel | `1024x1024` (`GMAC/s`) | `4096x4096` (`GMAC/s`) | `8192x8192` (`GMAC/s`) | `8K eff GB/s` |
+| :--- | ---: | ---: | ---: | ---: |
+| `FP32 scalar (32 b/w)` | 1.60 | 1.35 | 1.34 | 5.38 |
+| `Int8 unpacked (8.125 b/w, SDOT)` | 48.74 | 48.03 | 50.34 | 51.12 |
+| `Int4 PACKED nibble (4.125 b/w)` | 9.73 | 9.71 | 9.70 | 5.00 |
+| `Int2-Lloyd T256 LUT (2.125 b/w)` | 8.67 | 9.37 | 9.07 | 2.41 |
+| `D_4-255 T255 LUT (2.125 b/w)` | 9.16 | 9.50 | 9.04 | 2.40 |
+| `KMeans-256 T256 LUT (2.125 b/w)` | 9.17 | 9.51 | 9.10 | 2.42 |
+| `2I-241 T241 LUT (2.125 b/w)` | 9.21 | 9.48 | 9.10 | 2.42 |
+| `2I-249 T249 LUT (2.125 b/w)` | 9.19 | 9.50 | 9.09 | 2.42 |
+
+**Takeaway:** `2I-249` still edges full `D_4-255` on Gaussian (`+0.07–0.10 dB` `W SQNR`, `0.23–0.24 dB` below offline `K-Means-256`) and sweeps all non-Gaussian rows (`+0.87–1.11 dB` `W` on `t3`, `+0.24–0.57 dB` on Sparse-Laplace vs. best competitor). Portable scalar `T-LUT` ties portable scalar `Int4-packed` (`~9.1–9.5` vs `9.7 GMAC/s`) at half the RAM, but is scalar-gather-bound (`2.4 GB/s` vs `51 GB/s` single-core `Int8` `SDOT`). Remaining fairness check (`K-Means-255 (123p+0+8ax)`) is in `bench6`.
+
+---
+
+## Bench 6: `bench6_real_weights.py` (+ `libquant2i.c`) — Real-Weight PPL/BPB
+
+Uses the compiled C99 `libquant2i` shared library (adding the exact `K-Means-255 (123p+0+8ax)` fairness control and optional `--rht` orthonormal block-FWHT) on real weights:
+- **Pip v15c (offline):** compresses the real `16384 x 384` (`6.29M` params, `6.49 MB` `int8` at `G=64` -> `1.77 MB` at `2.25 b/w`) tied embedding / LM head in `Pip-Cardputer/models/v15_c/` and reports `W SQNR`, `MB`, `Head PPL/BPB`, `Tied (emb+head) PPL/BPB`, and `Top-1 / Top-5` agreement vs. the `int8` oracle.
+- **Optional HuggingFace LLM (`--hf gpt2`):** requires `torch` + `transformers`; quantizes all eligible body 2D weight tensors (`G=64` or `128`).
 
 ```bash
-make run5
+make lib && python3 bench6_real_weights.py --pip-dir ~/Pip-Cardputer/models/v15_c
+# Optional: add --rht for FWHT rotation, or --hf gpt2 (inside a venv with torch+transformers)
 ```
 
-*(Compiled and verified via `--verify` on Linux `gcc 13.3.0` + `clang`; full benchmark tables pending local MacBook run.)*
+---
+
+## Bench 7: `bench7_neon_2i_gemv.c` — ARM64 NEON `vqtbl4q` + `pthread` GEMV
+
+Exploits `60 <= 64` using algebraic byte layout `code = (shell << 7) | (sign << 6) | dir`:
+- **`2I-241`:** **1 × `vqtbl4q_s8`** per 16 bytes (`64` weights) using a single 64-byte table + sign flip + shell split into `int16x8` accumulators.
+- **`2I-249`:** **2 × `vqtbl4q_s8`** (`T_lo` = `r0` + `0`, `T_hi` = `r1` + `8` axis spikes) — same 2-table cost as antipodal `K-Means-256`, half the 4-table cost of `Int2-Lloyd-256`.
+- Compares against **NEON `SDOT` `Int8`** and **NEON `vld2 + SDOT` packed `Int4`** (plus scalar `2I-249`) across exact `Pip v15c` layer shapes (`2304x384`, `2560x384`, `384x1280`, `16384x384`, `G=64`) and `4096x4096` / `8192x8192` (`G=128`, `1/4/8` threads), and verifies per-group `int8` `T_q8` SQNR against exact `fp64`.
+
+```bash
+make run7
+```
