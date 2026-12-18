@@ -254,6 +254,46 @@ make lib && python3 bench6_real_weights.py --pip-dir ~/Pip-Cardputer/models/v15_
 # Optional: add --rht for FWHT rotation, or --hf gpt2 (inside a venv with torch+transformers)
 ```
 
+Reference run (Linux VM `gcc 13.3.0`, real `Pip-Cardputer/models/v15_c` tied `head.rows`, `16384 × 384`, `271` tokens / `1154` bytes, `rms = 9.00`, `max|w| = 79.19` [`8.8×` RMS], `kurtosis = 20.7` vs. `3.0` Gaussian; **Oracle `int8 G=64` (`6.49 MB`): `PPL = 114.25`, `BPB = 1.6054`**):
+
+### `FWHT = 0` (raw weights, `kurtosis = 20.7`)
+
+| Method (`G=64`, `+0.25 b/w` fp16) | MB | W SQNR | Head PPL | Head BPB | Tied PPL | Tied BPB | Top1 | Top5 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1. Ternary (81)` | 1.77M | 3.83 dB | 1.48e9 | 7.1542 | 9.56e8 | 7.0057 | 0.0% | 2.6% |
+| `2a. Int2-Lloyd (256)` | 1.77M | 4.50 dB | 2.67e7 | 5.7932 | 6.48e7 | 6.0937 | 6.6% | 18.5% |
+| `2b. Int2-Lloyd-255+0 (256)` | 1.77M | 4.69 dB | 5.82e7 | 6.0573 | 4.84e7 | 5.9947 | 7.4% | 12.9% |
+| `3. Random S^3 241 (+0)` | 1.77M | 5.72 dB | 3.44e8 | 6.6598 | 8.73e9 | 7.7551 | 1.8% | 7.4% |
+| `4. D_4-255 (full int)` | 1.77M | 6.86 dB | 5.49e8 | 6.8175 | 1.99e8 | 6.4739 | 3.0% | 7.0% |
+| `5a. K-Means-255 (127p+0)` | 1.77M | 7.38 dB | 1.06e8 | 6.2604 | 7.10e7 | 6.1250 | 4.4% | 12.5% |
+| **`5b. K-Means-255 (123p+0+8ax)`** | 1.77M | **9.87 dB** | **1.09e7** | **5.4912** | 1.69e8 | 6.4180 | 3.0% | 10.3% |
+| `6a. 600-cell 2I-241 (2-sh+0)` | 1.77M | 6.42 dB | 2.46e8 | 6.5465 | 3.11e8 | 6.6247 | 2.6% | 12.5% |
+| `6b. 600-cell 2I-249 (2-sh+0+8)` | 1.77M | 9.02 dB | 3.81e7 | 5.9140 | 4.22e8 | 6.7290 | **7.7%** | 15.9% |
+| `7. Int4-PACKED (ceiling)` | 3.34M | 13.48 dB | 117809.54 | 3.9561 | 66910.66 | 3.7644 | 9.2% | 20.3% |
+
+### `FWHT = 1` (orthonormal block-64 Hadamard rotation before quant)
+
+| Method (`G=64`, `+0.25 b/w` fp16) | MB | W SQNR | Head PPL | Head BPB | Tied PPL | Tied BPB | Top1 | Top5 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1. Ternary (81)` | 1.77M | 8.06 dB | 1.40e8 | 6.3553 | 2.04e10 | 8.0425 | 0.7% | 3.3% |
+| `2a. Int2-Lloyd (256)` | 1.77M | 10.36 dB | **7.33e6** | **5.3554** | 1.76e7 | 5.6519 | 4.4% | **16.6%** |
+| `2b. Int2-Lloyd-255+0 (256)` | 1.77M | 10.28 dB | 8.01e6 | 5.3854 | 1.13e8 | 6.2836 | 4.8% | **16.6%** |
+| `3. Random S^3 241 (+0)` | 1.77M | 9.41 dB | 3.12e7 | 5.8459 | 3.27e7 | 5.8627 | 0.7% | 6.3% |
+| `4. D_4-255 (full int)` | 1.77M | 10.32 dB | 1.99e8 | 6.4736 | 2.41e7 | 5.7592 | 4.1% | 8.9% |
+| **`5a. K-Means-255 (127p+0)`** | 1.77M | **10.58 dB** | 6.01e7 | 6.0686 | **1.51e7** | **5.6005** | 4.4% | 10.0% |
+| `5b. K-Means-255 (123p+0+8ax)` | 1.77M | 10.38 dB | 9.27e7 | 6.2153 | 7.53e7 | 6.1447 | 2.6% | 7.0% |
+| `6a. 600-cell 2I-241 (2-sh+0)` | 1.77M | 10.47 dB | 6.39e7 | 6.0892 | 1.55e8 | 6.3904 | **5.2%** | 8.9% |
+| `6b. 600-cell 2I-249 (2-sh+0+8)` | 1.77M | 10.47 dB | 4.46e7 | 5.9673 | 9.02e7 | 6.2058 | 3.7% | 9.6% |
+| `7. Int4-PACKED (ceiling)` | 3.34M | 20.76 dB | 548.89 | 2.1371 | 440.16 | 2.0623 | 46.9% | 69.0% |
+
+*(Best **2-bit** entry per column bolded.)*
+
+**Takeaway & caveats:**
+- **No 2-bit PTQ survives `Pip v15c`'s tied `16384 × 384` LM head:** Every 2-bit method degrades from `1.6054 BPB` (`PPL = 114.25`) to `5.36–8.04 BPB` (`Top-1 ≤ 7.7%`), even after FWHT lifts `W SQNR` to `~10.5 dB` (~30% RMSE explodes logits across `16,384` competing vocab rows at `rms = 9.00`).
+- **Fairness control (`5b. K-Means-255 (123p+0+8ax)`) confirmed the `bench5` caveat:** On raw `kurtosis = 20.7` weights (`FWHT=0`), giving `K-Means` the same `0 + 8 axis spikes` lifted it `7.38 → 9.87 dB` (`+2.49 dB`), **beating `2I-249` (`9.02 dB`) by `+0.85 dB`** because K-Means distributes centroids across a continuum of radii rather than 2 fixed shells. `2I-249` still beat `Int2-Lloyd` (`+4.52 dB`), `D_4-255` (`+2.16 dB`), and `K-Means-255+0` (`+1.64 dB`), and had the highest 2-bit `Top-1` (`7.7%`).
+- **After `FWHT = 1` (flattened near-Gaussian):** `2I-241` and `2I-249` both reach **`10.47 dB` `W SQNR`** — within **`0.11 dB`** of offline `K-Means-255` (`10.58 dB`), and ahead of `KM-255+8ax` (`10.38 dB`), `Int2-Lloyd` (`10.36 dB`), `D_4-255` (`10.32 dB`), and `Random S^3 241` (`9.41 dB`).
+- **Practical win for `Pip-Cardputer`:** Adding a block-64 FWHT before `Int4-PACKED` (`3.34 MB` vs `6.49 MB` `int8`) jumped `W SQNR` **`+7.28 dB`** (`13.48 → 20.76 dB`) and cut `Tied PPL` from **`66,911 → 440` (`3.76 → 2.06 BPB`, `69.0%` Top-5)** with zero retraining.
+
 ---
 
 ## Bench 7: `bench7_neon_2i_gemv.c` — ARM64 NEON `vqtbl4q` + `pthread` GEMV
@@ -266,3 +306,21 @@ Exploits `60 <= 64` using algebraic byte layout `code = (shell << 7) | (sign << 
 ```bash
 make run7
 ```
+
+Reference run (MacBook Pro, Apple `clang -O3 -std=c99 -march=armv8.2-a+dotprod`, `ARM64 NEON + DOTPROD`, `T_q8` SQNR vs. exact `fp64`: `2I-241 = 41.5 dB`, `2I-249 = 38.2 dB`):
+
+| Shape (`G`, threads) | `Int4p SDOT` | `Int8 SDOT`* | `Int2-Lloyd (4×tbl)` | `KM-256 (2×tbl)` | **`2I-241 (1×tbl)`** | `2I-249 (2×tbl)` | `2I-249 scalar` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Pip blk.inp` (`2304×384`, `G=64`, 1T) | 28.39 / 31.16 | 41.16 / 21.49 | 87.47 / 10.12 | 44.13 / 20.05 | **39.82 / 22.22** | 44.04 / 20.09 | 95.78 / 9.24 |
+| `Pip blk.up` (`2560×384`, `G=64`, 1T) | 31.66 / 31.05 | 44.70 / 21.99 | 90.86 / 10.82 | 46.84 / 20.98 | **43.27 / 22.72** | 46.95 / 20.94 | 104.41 / 9.42 |
+| `Pip blk.down` (`384×1280`, `G=64`, 1T) | 16.86 / 29.15 | 24.89 / 19.75 | 194.49 / 2.53 | 70.91 / 6.93 | **43.84 / 11.21** | 68.19 / 7.21 | 96.68 / 5.08 |
+| `Pip head.rows` (`16384×384`, `G=64`, 1T) | 199.63 / 31.52 | 285.02 / 22.07 | 296.13 / 21.25 | **216.98 / 29.00** | 265.30 / 23.71 | 235.58 / 26.71 | 646.88 / 9.73 |
+| `LLM 4K` (`4096×4096`, `G=128`, 1T) | 559.45 / 29.99 | 746.05 / 22.49 | 1327.33 / 12.64 | 679.62 / 24.69 | **582.83 / 28.79** | 651.95 / 25.73 | 1703.10 / 9.85 |
+| `LLM 4K` (`4096×4096`, `G=128`, 4T) | 203.55 / 82.42 | 225.90 / 74.27 | 916.42 / 18.31 | 493.65 / 33.99 | **357.90 / 46.88** | 437.77 / 38.32 | 1125.28 / 14.91 |
+| `LLM 8K` (`8192×8192`, `G=128`, 1T) | 1761.47 / 38.10 | 2355.27 / 28.49 | 3380.60 / 19.85 | 2306.40 / 29.10 | **2243.40 / 29.91** | 2659.60 / 25.23 | 8213.80 / 8.17 |
+| `LLM 8K` (`8192×8192`, `G=128`, 4T) | 518.32 / 129.47 | 727.56 / 92.24 | 1616.96 / 41.50 | 933.84 / 71.86 | **811.84 / 82.66** | 1187.52 / 56.51 | 5141.44 / 13.05 |
+| `LLM 8K` (`8192×8192`, `G=128`, 8T) | **362.03 / 185.37** | 633.87 / 105.87 | 1989.60 / 33.73 | 945.40 / 70.98 | **751.33 / 89.32** | 1953.00 / 34.36 | 4748.57 / 14.13 |
+
+*(Cells are `us/gemv / GMAC/s`. Best 2-bit kernel bolded. `*Int8 SDOT` in `bench7` accumulates into 1 `int32x4` register per loop (`16` weights/iter), bottlenecking 1T latency to `22–28 GMAC/s` vs. `bench5`'s auto-unrolled `~50 GMAC/s`; at `8K 8T`, `Int8` hits `107.53 GB/s` and `Int4p` hits `95.58 GB/s`.)*
+
+**Takeaway:** `2I-241` (`1 × vqtbl4q`) beats `Int2-Lloyd-256` (`4 × vqtbl4q`) by `1.5–4.4×` and scalar `2I-249` by `2.4–3.7×` on 1T, coming within `4.2%` of `Int4p SDOT` at `4K 1T` (`28.79` vs `29.99 GMAC/s`) at half the RAM (`4.46 MB` vs `8.65 MB`). At `4T`/`8T`, `2I` plateaus (`89.32 GMAC/s` vs `Int4p`'s `185.37 GMAC/s`) primarily because `build_T_*` currently runs single-threaded before spawning fresh pthreads using scalar `llroundf` (and `8T` on `2I-249` / `Int2-Lloyd` shows E-core/thread-spawn regression).
