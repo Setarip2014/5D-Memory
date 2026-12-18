@@ -135,7 +135,32 @@ Eval columns (5-seed mean, `N_tr=600`, `N_te=1200`, chance `= 16.7%`):
 
 ---
 
-## Optional Next Experiments
+## Bench 3: `bench3_so3_nonlinear_ta.c` — Nonlinear `SO(3)` + Real Type Ia/Ib/II TA
 
-1. **Pure-integer 4D `600-cell` (`2I`) lattice quantizer (`2.00 b/w`):** Pack 4 weights at a time into the `120` vertices of the binary icosahedral group `2I` (stored in a 7-bit lookup, or `256` with scale bits) vs. uniform `int2`/ternary quantization on a small matrix-multiply benchmark.
-2. **Nonlinear / XOR spherical classes + real Type Ia/II TA updates:** Extend `bench2` with a class pair that `I-Linear`'s global moments cannot separate (e.g., *adjacent* same-chirality double vortex vs. *antipodal* double vortex, or single stuck-edge dipole rejection vs. true vortex) and compare true Type Ia/II literal selection against `I-Linear (clamped)` and a small integer 2-layer MLP.
+Probes where an `A_5`-invariant Hodge-VEF Tsetlin Machine with real online CoTM-style Type Ia/Ib/II Tsetlin Automaton literal selection (using top-`l_max` selection over `96` literals so higher-index features aren't starved) can beat `I-Linear Moments (clamped)`, alongside a richer `20`-feature clamped linear steelman and a pure-integer 2-layer MLP (`20 -> 32 -> 6`, `ReLU`, `Q8`/`Q12` integer SGD, `1.77 KB`).
+
+6 edge-only spherical classes (`chance = 16.7%`, 5 seeds, `N_tr=600`, `N_te=1200`):
+- `0–3`: CW+CW Adjacent, CW+CW Antipodal, CW+CCW Adjacent, CW+CCW Antipodal (adjacent separation = exact dodecahedron dihedral `acos(1/sqrt(5)) ~= 63.4 deg`)
+- `4`: True Single CW Monopole
+- `5`: Single Stuck-Edge Fault (noise + 1 random edge rail — fake adjacent dipole with the same `c_min`/`c_max`/`sum(curl)=0` range as a real dipole; tested under both in-range `[1.5, 2.8]` and shifted OOD `[0.9, 5.0]` rails in `SO(3)+Shift`)
+
+Run only `bench3` and `bench4`:
+
+```bash
+make run34
+```
+
+*(Compiled and verified via `--verify` on Linux `gcc 13.3.0` + `clang`; full benchmark tables pending local MacBook run.)*
+
+---
+
+## Bench 4: `bench4_600cell_quant.c` — 4D `600-Cell` (`2I`) Lattice Quantizer (`~2.00 b/w`)
+
+Benchmarks the `120` unit-norm vertices of the 4D regular 600-cell (binary icosahedral group `2I ⊂ SU(2) ≅ S^3`, verified at startup for exact 14,400-pair Hamilton group closure and 12 nearest neighbors at `dot = phi/2`) as a `~2.00 b/w` vector quantizer (1-shell `120`, 2-shell `240`, and 2-shell+zero `241` with calibrated `chi_4` Lloyd-Max radii, quantized to `int8` LUTs) against:
+- `Scalar Ternary {-1, 0, +1}`, `Scalar Int2-Sym`, `Scalar Int2-Lloyd` (1D Gaussian Max-Lloyd), and `Scalar Int4-Sym` (4-bit ceiling)
+- `Random S^3 240` (2-shell, 120 Haar-random directions — direct symmetry control)
+- `D_4` lattice ball (`||x||^2 <= 8`, `169` exact integer points `1 + 24 + 24 + 96 + 24` — densest 4D sphere-packing steelman)
+
+Reports `eff b/w` (including `fp16`-rounded per-group scales at `G ∈ {32, 128}`), `W SQNR`, `Y SQNR` (`1024 x 1024` GEMV with `int8` activations), across Gaussian `N(0, 1)`, Student-`t` (`df = 3`), and Sparse-Laplace (`50%` exact zero), plus single-core `1024 x 1024` GEMV timing giving all 2-bit quantizers the same pure-integer 0-mul precomputed `T`-LUT inner loop (alongside `FP32`, `Int4`, and `2I-240` gather-dot).
+
+*(Compiled and verified via `--verify` on Linux `gcc 13.3.0` + `clang`; full benchmark tables pending local MacBook run.)*
